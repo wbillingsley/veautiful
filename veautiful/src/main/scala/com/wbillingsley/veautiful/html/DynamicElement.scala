@@ -70,19 +70,13 @@ class DynamicElement[+T <: dom.Element](bp0:DEBlueprint[T]) extends DiffNode[T, 
 
   private def applyInner(modifier:DynamicModifier[T]):Unit = modifier match {
     case attr:DynamicModifier.DynamicAttr[_] =>
-      def updateValue():Unit = {
-        val v = attr.dynamicValue.subscribe(dynamicListener)
-        println(s"Attached is ${this.isAttached} and v is $v")
-        inner.setAttribute(PredefinedElementChild.AttrVal(attr.name, v.toString()))
-      }
-      updateValue()
+      val v = attr.dynamicValue.subscribe(dynamicListener)
+      inner.setAttribute(PredefinedElementChild.AttrVal(attr.name, v.toString()))
 
-    case attr:DynamicModifier.DynamicProp[_] =>
-      def updateValue():Unit = {
-        val v = attr.dynamicValue.subscribe(dynamicListener)
-        inner.setProperty(PredefinedElementChild.PropVal(attr.name, v.toString()))
-      }
-      updateValue()
+    case prop:DynamicModifier.DynamicProp[_ <: js.Any] @unchecked =>
+      // Props keep their JavaScript type (e.g. booleans for `checked`), so we don't stringify them
+      val v:js.Any = prop.dynamicValue.subscribe(dynamicListener)
+      inner.setProperty(PredefinedElementChild.PropVal(prop.name, v))
 
     case it:Iterable[DynamicModifier[T]] @unchecked => it.foreach(applyInner)
 
@@ -112,12 +106,12 @@ class DynamicElement[+T <: dom.Element](bp0:DEBlueprint[T]) extends DiffNode[T, 
         case p:DynamicModifier.DynamicProp[_ <: js.Any] @unchecked => 
           val derived = p.dynamicValue.map(identity)
           val nowVal = derived.subscribe(dynamicListener)
-          (soFar :+ derived, el(PredefinedElementChild.PropVal(name, nowVal)))
+          (soFar :+ derived, el(PredefinedElementChild.PropVal(p.name, nowVal)))
           
         case p:DynamicModifier.DynamicAttr[_] => 
           val derived = p.dynamicValue.map(identity)
           val nowVal = derived.subscribe(dynamicListener).toString
-          (soFar :+ derived, el(PredefinedElementChild.AttrVal(name, nowVal)))
+          (soFar :+ derived, el(PredefinedElementChild.AttrVal(p.name, nowVal)))
 
         case it:Iterable[_ <: SingleDynamicModifier[T]] => 
           it.foldLeft((soFar, el))(proc)
@@ -166,10 +160,14 @@ class DEBlueprint[+T <: dom.Element](val name:String, val ns:String=NS, modifier
 
   def build() = DynamicElement(this)
 
-  /** Whether this blueprint includes any DynamicValue[ElementChild[T]] modifiers */
-  def containsDynamicChildren:Boolean = modifiers.exists { 
-    case dv:DynamicValue[_] => true
-    case _ => false
+  /** Whether this blueprint includes any DynamicSource[ElementChild[T]] modifiers, including within Iterables */
+  def containsDynamicChildren:Boolean = {
+    def isDynamic(m:Any):Boolean = m match {
+      case _:DynamicSource[_] => true
+      case it:Iterable[_] => it.exists(isDynamic)
+      case _ => false
+    }
+    modifiers.exists(isDynamic)
   }
 
 }

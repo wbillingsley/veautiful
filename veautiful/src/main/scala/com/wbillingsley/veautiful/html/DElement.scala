@@ -273,6 +273,12 @@ class DElement[+T <: dom.Element](name:String, var uniqEl:Option[Any] = None, ns
     e
   }
 
+  /** The value of an attribute, as currently set on this DElement (whether or not it is attached) */
+  def attributeValue(name:String):Option[String] = attributes.get(name).map(_.value)
+
+  /** The value of a property, as currently set on this DElement (whether or not it is attached) */
+  def propertyValue(name:String):Option[js.Any] = properties.get(name).map(_.value)
+
   /** Sets an attribute on this DElement and (if attached) its node */
   def setAttribute(value:AttrVal):Unit = {
     if !attributes.get(value.name).contains(value) then
@@ -354,7 +360,7 @@ class DElementBuilder[Base <: dom.Element](defaultTag:String, ns:String) extends
   def applyT[T <: dom.Element](n:String):DElement[T] = DElement[T](n, ns=ns)
 
   def apply[T <: dom.Element](n:String, u:String = "", ns:String):DElement[T] = 
-    if u.isEmpty then DElement[T](n, Some(u), ns) else DElement[T](n, None, ns)
+    if u.isEmpty then DElement[T](n, None, ns) else DElement[T](n, Some(u), ns)
 
 }
 
