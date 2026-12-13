@@ -19,6 +19,8 @@ jobs:
           java-version: 25
           cache: sbt
       - uses: sbt/setup-sbt@v1
+      # Don't publish anything if the tests fail
+      - run: sbt test
       - run: sbt ci-release
         env:
           PGP_PASSPHRASE: ${{ secrets.PGP_PASSPHRASE }}

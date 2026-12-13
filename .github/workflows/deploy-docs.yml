@@ -52,14 +52,21 @@ jobs:
         run: npm install
         working-directory: docs
 
+      - name: Run tests
+        run: sbt test
+
       # Runs a set of commands using the runners shell
       - name: Compile the deck to JavaScript
-        run: |
-          sbt "docs / deployFull"
-          mv .github/workflows/.gitignore.gh-pages .gitignore
+        run: sbt "docs / deployFull"
+
+      # Only deploy from pushes (and manual runs), never from pull requests
+      - name: Prepare gh-pages .gitignore
+        if: github.event_name != 'pull_request'
+        run: mv .github/workflows/.gitignore.gh-pages .gitignore
 
       # Deploy to gh-pages branch
       - name: Deploy to GitHub Pages
+        if: github.event_name != 'pull_request'
         uses: JamesIves/github-pages-deploy-action@v4
         with:
           single-commit: true
