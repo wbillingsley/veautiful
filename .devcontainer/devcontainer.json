@@ -1,11 +1,14 @@
 {
-    "name": "Doctacular codespace config",
-    "build": {
-        "dockerfile": "Dockerfile"
-    },
-    "extensions": [
+  "name": "Doctacular codespace config",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
         "scala-lang.scala",
-        "scalameta.metals",
-    ]
-  
+        "scalameta.metals"
+      ]
+    }
   }
+}
