@@ -7,7 +7,11 @@ import com.wbillingsley.veautiful.templates.Sequencer.{LayoutFunc, defaultFootBo
 
 object Sequencer {
 
-  type LayoutFunc = (Sequencer, DHtmlModifier, Int) => VHtmlElement
+  // Written as Function3[...] rather than (Sequencer, DHtmlModifier, Int) => VHtmlElement (the same type) because
+  // since Scala 3.7 the compiler checks each argument of an `=>` function type for erased classes, which needs
+  // Sequencer's base classes. Sequencer's parent Morphing(SequencerConfig(..., layout, ...)) infers its type from
+  // layout, whose type is this alias, so the `=>` syntax makes a cyclic reference.
+  type LayoutFunc = Function3[Sequencer, DHtmlModifier, Int, VHtmlElement]
 
   def footBoxLayout(additionalItems:Seq[VHtmlElement]):LayoutFunc = { (sequencer, item, i) =>
     <.div(^.cls := inheritWrapper.className, item, sequencer.footBoxWithInsert(additionalItems)).build()

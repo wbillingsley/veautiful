@@ -1,9 +1,11 @@
-import sbt.Keys.testFrameworks
-import scala.sys.process._
+import scala.sys.process.*
 
-val versionStr = "0.1-SNAPSHOT"
+// The release stream we're working towards. Releases themselves are versioned by git tag (e.g. v0.4.0) via
+// sbt-dynver; untagged commits on master are published as this version with a -SNAPSHOT suffix.
+val versionStr = "0.4.0"
 
-val scalaVersionStr = "3.1.2"
+// Scala 3.9 is the current Long Term Support release line
+val scalaVersionStr = "3.9.0"
 
 inThisBuild(List(
   organization := "com.wbillingsley",
@@ -19,12 +21,20 @@ inThisBuild(List(
   )
 ))
 
+// sbt-dynver would make untagged builds e.g. 0.3.0+4-ebbe4bc-SNAPSHOT (a fresh version per commit).
+// Instead, publish snapshots of the stream we're working on as a single, regularly updated 0.4.0-SNAPSHOT.
+// Tagged builds keep the version from the tag.
+ThisBuild / version := {
+  val dynamic = (ThisBuild / version).value
+  if dynamic.endsWith("-SNAPSHOT") then s"$versionStr-SNAPSHOT" else dynamic
+}
+
 lazy val commonSettings = Seq(
   scalaVersion := scalaVersionStr,
 
   libraryDependencies ++= Seq(
-    "org.scala-js" %%% "scalajs-dom" % "2.3.0",
-    "org.scalameta" %%% "munit" % "0.7.26" % Test
+    "org.scala-js" %% "scalajs-dom" % "2.8.1",
+    "org.scalameta" %% "munit" % "1.3.6" % Test
   ),
 
   testFrameworks += new TestFramework("munit.Framework"),
@@ -34,7 +44,7 @@ lazy val commonSettings = Seq(
 
 lazy val veautiful = project.in(file("veautiful"))
   .enablePlugins(ScalaJSPlugin)
-  .settings(commonSettings:_*)
+  .settings(commonSettings*)
   .settings(
     name := "veautiful",
     scalaJSUseMainModuleInitializer := false,
@@ -43,7 +53,7 @@ lazy val veautiful = project.in(file("veautiful"))
 lazy val templates = project.in(file("templates"))
   .enablePlugins(ScalaJSPlugin)
   .dependsOn(veautiful)
-  .settings(commonSettings:_*)
+  .settings(commonSettings*)
   .settings(
     name := "veautiful-templates",
   )
@@ -51,7 +61,7 @@ lazy val templates = project.in(file("templates"))
 lazy val scatter = project.in(file("scatter"))
   .enablePlugins(ScalaJSPlugin)
   .dependsOn(veautiful)
-  .settings(commonSettings:_*)
+  .settings(commonSettings*)
   .settings(
     name := "scatter",
   )
@@ -66,7 +76,7 @@ lazy val scatter = project.in(file("scatter"))
 lazy val wren = project.in(file("wren"))
   .enablePlugins(ScalaJSPlugin)
   .dependsOn(veautiful)
-  .settings(commonSettings:_*)
+  .settings(commonSettings*)
   .settings(
     name := "wren",
 
@@ -80,19 +90,19 @@ lazy val wren = project.in(file("wren"))
 lazy val doctacular = project.in(file("doctacular"))
   .enablePlugins(ScalaJSPlugin)
   .dependsOn(veautiful, templates)
-  .settings(commonSettings:_*)
+  .settings(commonSettings*)
   .settings(
     name := "doctacular",
   )
 
 
-val deployFast = taskKey[Unit]("Copies the fastLinkJS script to compiled.js")
-val deployFull = taskKey[Unit]("Copies the fullLinkJS script to compiled.js")
+val deployFast = taskKey[Unit]("Bundles the fastLinkJS output with webpack into docs/packed/packed.js")
+val deployFull = taskKey[Unit]("Bundles the fullLinkJS output with webpack into docs/packed/packed.js")
 
 lazy val docs = project.in(file("docs"))
   .enablePlugins(ScalaJSPlugin)
   .dependsOn(veautiful, templates, scatter, wren, doctacular)
-  .settings(commonSettings:_*)
+  .settings(commonSettings*)
   .settings(
     name := "veautiful-docs",
 
@@ -105,23 +115,36 @@ lazy val docs = project.in(file("docs"))
 
     scalacOptions ++= Seq("-unchecked", "-deprecation"),
 
-    deployFast := {
-      val opt = (Compile / fastLinkJS).value
-      (
-        Process(s"npx webpack --config webpack.config.js --env entry=./target/scala-3.1.2/veautiful-docs-fastopt/main.js --env mode=development", Some(new java.io.File("docs")))
-      ).!
+    // These run webpack each time, so they mustn't be cached (sbt 2 caches tasks by default).
+    // The linker output lives under the unified target/out/... tree in sbt 2, so ask sbt where it is.
+    deployFast := Def.uncached {
+      val _ = (Compile / fastLinkJS).value
+      runWebpack((Compile / fastLinkJS / scalaJSLinkerOutputDirectory).value / "main.js", "development")
     },
 
-    deployFull := {
-      val opt = (Compile / fullLinkJS).value
-      (
-        Process(s"npx webpack --config webpack.config.js --env entry=./target/scala-3.1.2/veautiful-docs-opt/main.js --env mode=production", Some(new java.io.File("docs")))
-      ).!
+    deployFull := Def.uncached {
+      val _ = (Compile / fullLinkJS).value
+      runWebpack((Compile / fullLinkJS / scalaJSLinkerOutputDirectory).value / "main.js", "production")
     }
   )
 
-// Don't publish the root/aggregate project
-publish / skip := true
+/** Bundles the linked Scala.js output with webpack, from the docs directory */
+def runWebpack(entry: File, mode: String): Unit = {
+  val exit = Process(
+    Seq("npx", "webpack", "--config", "webpack.config.js", "--env", s"entry=${entry.getAbsolutePath}", "--env", s"mode=$mode"),
+    Some(new java.io.File("docs"))
+  ).!
+  if exit != 0 then throw new MessageOnlyException(s"webpack failed with exit code $exit")
+}
+
+// The root/aggregate project. (In sbt 2, settings written bare in build.sbt apply to *every* subproject,
+// so "don't publish" has to be set here rather than at the top level.)
+lazy val root = project.in(file("."))
+  .aggregate(veautiful, templates, scatter, wren, doctacular, docs)
+  .settings(
+    name := "veautiful-root",
+    publish / skip := true,
+  )
 
 //Uncomment this block to stop sbt loading but print out the dynamically generated version
 //Global / onLoad := (Global / onLoad).value.andThen { s =>

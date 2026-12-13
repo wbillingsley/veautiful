@@ -19,12 +19,28 @@ jobs:
     # The type of runner that the job will run on
     runs-on: ubuntu-latest
 
+    # Needed to push to the gh-pages branch
+    permissions:
+      contents: write
+
     # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
       # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
+
+      # GitHub's Ubuntu runners no longer come with sbt installed
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: sbt
+      - uses: sbt/setup-sbt@v1
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
 
       # Runs a single command using the runners shell
       - name: Run a one-line script
@@ -44,9 +60,9 @@ jobs:
 
       # Deploy to gh-pages branch
       - name: Deploy to GitHub Pages
-        uses: JamesIves/github-pages-deploy-action@4.1.6
+        uses: JamesIves/github-pages-deploy-action@v4
         with:
-          SINGLE_COMMIT: true
-          ACCESS_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          FOLDER: .
-          BRANCH: gh-pages
+          single-commit: true
+          token: ${{ secrets.GITHUB_TOKEN }}
+          folder: .
+          branch: gh-pages

@@ -1,6 +1,6 @@
-# The official openjdk images are deprecated; Eclipse Temurin is the maintained replacement.
-# Java 17 is kept because the build pins sbt 1.8.0 / Scala 3.1.2, which predate JDK 21 support.
-FROM eclipse-temurin:17-jdk-jammy
+# Eclipse Temurin (the maintained replacement for the deprecated openjdk images), on the current Java LTS.
+# sbt 2 and Scala 3.9 LTS both need JDK 17 or later.
+FROM eclipse-temurin:25-jdk-noble
 
 ARG NODE_MAJOR=24
 
@@ -30,9 +30,9 @@ RUN cs install sbt
 # Precache sbt version as part of the image.
 # Commented out because multi-arch buildx takes too long doing this.
 #
-#ARG SBT_VERSION=1.8.0
-#ARG SCALA_VERSION=3.1.2
-#ARG SCALAJS_VERSION=1.10.0
+#ARG SBT_VERSION=2.1.2
+#ARG SCALA_VERSION=3.9.0
+#ARG SCALAJS_VERSION=1.23.0
 #RUN mkdir -p /sbtprecacheproj/project && \
 #  cd /sbtprecacheproj && \
 #  echo sbt.version=${SBT_VERSION} > project/build.properties && \
