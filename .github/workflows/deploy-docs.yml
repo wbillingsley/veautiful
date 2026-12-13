@@ -53,7 +53,7 @@ jobs:
         working-directory: docs
 
       - name: Run tests
-        run: sbt test
+        run: sbt testFull
 
       # Runs a set of commands using the runners shell
       - name: Compile the deck to JavaScript
