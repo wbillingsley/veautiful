@@ -9,7 +9,14 @@ import scala.scalajs.js
 import com.wbillingsley.veautiful.retainFor
 import com.wbillingsley.veautiful.Blueprint
 
-class DefaultReconciler(shouldUpdate: => Boolean) extends Reconciler {
+/**
+  * The default reconciler. Diffs the current children against the targets using their retention strategies,
+  * applies the changes to the DOM, and then asks each kept child to update to its target.
+  * 
+  * @param skipIdentical if true, a kept child whose target is the same instance is not asked to update
+  *                      (see [[Reconciler.isolated]])
+  */
+class DefaultReconciler(skipIdentical:Boolean = false) extends Reconciler {
 
   val logger:Logger = Logger.getLogger(this.getClass)
 
@@ -204,22 +211,18 @@ class DefaultReconciler(shouldUpdate: => Boolean) extends Reconciler {
   }
 
   override def updateChildren[N, C](node: DiffNode[N, C], to: collection.Seq[VNode[C] | Blueprint[VNode[C]]]): collection.Seq[VNode[C]] = {
-    if (shouldUpdate) {
-      val out = if node.children == to then node.children else {
-        val diffReport = diffs(node.children, to)
-        processDiffs(node, diffReport.ops)
-        diffReport.update
-      } 
+    val out = if node.children == to then node.children else {
+      val diffReport = diffs(node.children, to)
+      processDiffs(node, diffReport.ops)
+      diffReport.update
+    }
 
-      // Now we recurse down the list
-      out.iterator.zip(to.iterator) foreach {
-        case (uu: MakeItSo, target) => uu.makeItSo(target)
-        case (u: Update, _) => u.update()
-        case _ => // nothing to do
-      }
+    // Now we recurse down the list
+    out.iterator.zip(to.iterator) foreach { (child, target) =>
+      if !(skipIdentical && (child eq target.asInstanceOf[AnyRef])) then Reconciler.updateChild(child, target)
+    }
 
-      out
-    } else node.children
+    out
   }
 
 }

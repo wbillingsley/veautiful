@@ -25,6 +25,8 @@ object Attacher {
 
     override def children = _children
 
+    // rerender() works by reconciling against the same instances, relying on them being asked to update,
+    // so this must be a reconciler that updates identical children (e.g. not Reconciler.isolated)
     override def reconciler: Reconciler = Reconciler.default
 
     var domNode:Option[dom.Element] = None

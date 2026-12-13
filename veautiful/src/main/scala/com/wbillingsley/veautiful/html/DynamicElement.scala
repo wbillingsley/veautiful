@@ -1,6 +1,6 @@
 package com.wbillingsley.veautiful.html
 
-import com.wbillingsley.veautiful.{DiffNode, Blueprint, DynamicSource, DynamicValue}
+import com.wbillingsley.veautiful.{DiffNode, Blueprint, DynamicSource, DynamicValue, VNode}
 import org.scalajs.dom
 import scalajs.js
 
@@ -28,6 +28,23 @@ type DynamicModifier[-T <: dom.Element] = SingleDynamicModifier[T] | Iterable[Si
 /**
  * A DynamicElement can take dynamic values in its modifiers.
  * 
+ * When any of its dynamic values changes, it re-renders in the next animation frame, like a lightweight component:
+ * its children are asked to update too. Its static children are built once (per blueprint) and reused rather 
+ * than rebuilt.
+ * 
+ * Put everything that depends on a dynamic value inside the function that derives from it, e.g.
+ * 
+ * {{{
+ * <.dynamic.div(
+ *   for u <- loggedInUser.dynamic yield u match {
+ *     case Some(user) => <.span(user.name)
+ *     case None => <.a(^.href := "#/login", "Log in")
+ *   }
+ * )
+ * }}}
+ * 
+ * If static children keep themselves up to date and you don't want them asked to update on every change, use
+ * `^.reconciler := Reconciler.isolated`.
  */
 class DynamicElement[+T <: dom.Element](bp0:DEBlueprint[T]) extends DiffNode[T, dom.Node] {
   
@@ -74,6 +91,29 @@ class DynamicElement[+T <: dom.Element](bp0:DEBlueprint[T]) extends DiffNode[T, 
    * a sync request will be scheduled. Rather than subscribe directly to the dynamic variable, we create a child -
    * this is so that on detach (or the next resync) we can tear it down to ensure we've unsubscribed.
    */
+  /** The blueprint's modifiers with static children already built, and the blueprint they were prepared for */
+  private var _prepared:Option[(DEBlueprint[T], Seq[DynamicModifier[T]])] = None
+
+  /**
+   * The blueprint's modifiers, with static children (blueprints and strings) built into VNodes. This is done once
+   * per blueprint, so that a resync reuses the same child instances rather than rebuilding them.
+   */
+  private def preparedModifiers:Seq[DynamicModifier[T]] = _prepared match {
+    case Some((bp, mods)) if bp eq blueprint => mods
+    case _ =>
+      def prepare(m:Any):Any = m match {
+        case _:DynamicSource[?] => m
+        case _:PredefinedDynamicModifier => m
+        case s:String => Text(s)
+        case b:Blueprint[?] => b.build()
+        case it:Iterable[?] => it.map(prepare).toSeq
+        case _ => m
+      }
+      val mods = blueprint.modifiersFor(this).map(prepare(_).asInstanceOf[DynamicModifier[T]])
+      _prepared = Some((blueprint, mods))
+      mods
+  }
+
   private def undynamic:(Seq[DynamicValue[?]], DElement[T]) =  {
     val dynamics = Seq.newBuilder[DynamicValue[?]]
     val el = DElement[T](blueprint.name, ns=blueprint.ns)
@@ -103,7 +143,7 @@ class DynamicElement[+T <: dom.Element](bp0:DEBlueprint[T]) extends DiffNode[T, 
         el(ec)
     }
 
-    blueprint.modifiersFor(this).foreach(proc)
+    preparedModifiers.foreach(proc)
     (dynamics.result(), el)
   }
 
