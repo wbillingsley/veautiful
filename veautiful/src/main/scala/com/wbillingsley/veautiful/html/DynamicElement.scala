@@ -68,76 +68,73 @@ class DynamicElement[+T <: dom.Element](bp0:DEBlueprint[T]) extends DiffNode[T, 
       this.animationUpdate(d, dt)
   }
 
-  private def applyInner(modifier:DynamicModifier[T]):Unit = modifier match {
-    case attr:DynamicModifier.DynamicAttr[_] =>
-      val v = attr.dynamicValue.subscribe(dynamicListener)
-      inner.setAttribute(PredefinedElementChild.AttrVal(attr.name, v.toString()))
-
-    case prop:DynamicModifier.DynamicProp[_ <: js.Any] @unchecked =>
-      // Props keep their JavaScript type (e.g. booleans for `checked`), so we don't stringify them
-      val v:js.Any = prop.dynamicValue.subscribe(dynamicListener)
-      inner.setProperty(PredefinedElementChild.PropVal(prop.name, v))
-
-    case it:Iterable[DynamicModifier[T]] @unchecked => it.foreach(applyInner)
-
-    case m:ElementChild[T] @unchecked => inner.apply(m) // TODO: fix hack
-
-    // TODO: what happens if somehow we do get a DynamicSource passed into this method?
-
-  }
-
-
   /**
    * Creates a new DElement, applying all the modifiers with their current values, and returns a list of 
    * dynamic subscriptions it made along the way. The dynamic variables are bound so that if any value changes,
    * a sync request will be scheduled. Rather than subscribe directly to the dynamic variable, we create a child -
-   * this is so that on detach, we can "clear" it to ensure we've unsubscribed.
+   * this is so that on detach (or the next resync) we can tear it down to ensure we've unsubscribed.
    */
-  private def undynamic:(Seq[DynamicValue[_]], DElement[T]) =  {
-    def proc(in:(Seq[DynamicValue[_]], DElement[T]), m:DynamicModifier[T]):(Seq[DynamicValue[_]], DElement[T]) = {
-      val (soFar, el) = in 
-      m match {
-        case v:DynamicSource[_ <: ElementChild[T]] => 
-          // derive dynamic variables that would trigger a resync
-          val derived = v.map(identity)
-          val nowVal = derived.subscribe(dynamicListener)
-          (soFar :+ derived, el(nowVal))
+  private def undynamic:(Seq[DynamicValue[?]], DElement[T]) =  {
+    val dynamics = Seq.newBuilder[DynamicValue[?]]
+    val el = DElement[T](blueprint.name, ns=blueprint.ns)
 
-        case p:DynamicModifier.DynamicProp[_ <: js.Any] @unchecked => 
-          val derived = p.dynamicValue.map(identity)
-          val nowVal = derived.subscribe(dynamicListener)
-          (soFar :+ derived, el(PredefinedElementChild.PropVal(p.name, nowVal)))
-          
-        case p:DynamicModifier.DynamicAttr[_] => 
-          val derived = p.dynamicValue.map(identity)
-          val nowVal = derived.subscribe(dynamicListener).toString
-          (soFar :+ derived, el(PredefinedElementChild.AttrVal(p.name, nowVal)))
-
-        case it:Iterable[_ <: SingleDynamicModifier[T]] => 
-          it.foldLeft((soFar, el))(proc)
-        
-        case ec:ElementChild[_ >: T] => (soFar, el(ec))
-      }
+    def subscribeDerived[V](source:DynamicSource[V]):V = {
+      val derived = source.map(identity)
+      dynamics += derived
+      derived.subscribe(dynamicListener)
     }
 
-    blueprint.modifiersFor(this).foldLeft((Seq.empty[DynamicValue[_]], DElement(blueprint.name, ns=blueprint.ns)))(proc)
+    def proc(m:DynamicModifier[T]):Unit = m match {
+      case v:DynamicSource[ElementChild[T]] @unchecked => 
+        el(subscribeDerived(v))
+
+      case p:DynamicModifier.DynamicProp[? <: js.Any] @unchecked => 
+        // Props keep their JavaScript type (e.g. booleans for `checked`), so we don't stringify them
+        val v:js.Any = subscribeDerived(p.dynamicValue)
+        el(PredefinedElementChild.PropVal(p.name, v))
+        
+      case a:DynamicModifier.DynamicAttr[?] => 
+        el(PredefinedElementChild.AttrVal(a.name, subscribeDerived(a.dynamicValue).toString))
+
+      case it:Iterable[SingleDynamicModifier[T]] @unchecked => 
+        it.foreach(proc)
+      
+      case ec:ElementChild[T] @unchecked => 
+        el(ec)
+    }
+
+    blueprint.modifiersFor(this).foreach(proc)
+    (dynamics.result(), el)
   }
 
-  override def beforeAttach(): Unit = resync()
+  override def beforeAttach(): Unit = {
+    resync()
+    super.beforeAttach() // so that our children (which resync may have just set) get beforeAttach too
+  }
 
-  override def afterDetach(): Unit = _dynamics.foreach(_.clear())
+  override def afterDetach(): Unit = {
+    // tearDown rather than clear: we want to unsubscribe, not notify anyone (which would schedule a pointless resync)
+    for d <- _dynamics do d.tearDown()
+    _dynamics = Seq.empty
+    super.afterDetach()
+  }
 
-  def resync():Unit = 
-    if blueprint.containsDynamicChildren then
-      // We have dynamic variables containing modifiers, so we're going to need to get their current values and do a full resync
-      for old <- _dynamics do old.tearDown()
-      val (dynamics, dElement) = undynamic
-      _dynamics = dynamics
-      inner.makeItSo(dElement)
-    else
-      // We don't have dynamic variables containing modifiers (though might have some dynamic property or attribute bindings)
-      blueprint.modifiersFor(this).foreach(applyInner)
-      inner.makeItSo(inner)
+  /**
+   * Rebuilds the target DElement from the blueprint, using the current values of any dynamic modifiers,
+   * and reconciles the inner DElement to it. Subscriptions from the previous resync are torn down first.
+   * 
+   * Note: this rebuilds the whole element on any change. Finer-grained updates (e.g. only touching a changed
+   * attribute) are a possible future optimisation.
+   */
+  def resync():Unit = {
+    // Subscribe afresh before tearing down the old subscriptions, so that upstream values that are still in use
+    // don't momentarily lose all their listeners (which would clear them and force a recompute)
+    val old = _dynamics
+    val (dynamics, dElement) = undynamic
+    _dynamics = dynamics
+    for o <- old do o.tearDown()
+    inner.makeItSo(dElement)
+  }
 
 
   override def makeItSo = {
