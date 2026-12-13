@@ -66,6 +66,10 @@ trait StateVariable[T] extends Receiver[T] {
   * 
   * Based on `Latch[T]` from `com.wbillingsley.handy`, but synchronous (no special support for Future)
   *
+  * Note on `synchronized`: in Scala.js this is a no-op, as JavaScript is single-threaded. The calls are kept
+  * deliberately: DynamicValue does not depend on the DOM, and the intention is that this part of the
+  * infrastructure could also be used (e.g. for testing) on the JVM, where they would matter.
+  *
   * @param op
   * @param parents
   */
@@ -85,6 +89,31 @@ class DynamicValue[T](op: => T, parents:Seq[DynamicSource[_]] = Seq.empty)(using
     * The cached (clearable) future value
     */
   private var cached: Option[T] = None
+
+  /**
+    * Sources this value depends on that were only discovered while computing it (e.g. the inner value
+    * of a flatMap). Like `parents`, these are subscribed to only while this value is filled.
+    */
+  private var dynamicParents: Seq[DynamicSource[_]] = Seq.empty
+
+  /**
+    * Subscribes this value to a source discovered during computation, so that if the source changes,
+    * this value clears. Returns the source's current value.
+    */
+  protected def dependOn[B](source: DynamicSource[B]): B = synchronized {
+    dynamicParents = dynamicParents :+ source
+    source.subscribe(parentListener)
+  }
+
+  private def unsubscribeFromParents(): Unit = {
+    parents.foreach(_.unsubscribe(parentListener))
+    val dp = dynamicParents
+    dynamicParents = Seq.empty
+    dp.foreach(_.unsubscribe(parentListener))
+  }
+
+  /** Computes the value. Subclasses that need to discover dependencies during computation can override this. */
+  protected def compute(): T = op
 
   private def addListener(l: DynamicSource.ClearListener) = synchronized {
     listeners.add(l)
@@ -108,12 +137,12 @@ class DynamicValue[T](op: => T, parents:Seq[DynamicSource[_]] = Seq.empty)(using
     * Forcibly de-registers everything
     */
   def tearDown() = {
-    parents.foreach(_.unsubscribe(parentListener))
+    unsubscribeFromParents()
     listeners.clear()
   }
 
   protected def notifyClear() = {
-    parents.foreach(_.unsubscribe(parentListener))
+    unsubscribeFromParents()
     val notify = listeners.toSet
     listeners.clear()
     notify.foreach {
@@ -146,7 +175,7 @@ class DynamicValue[T](op: => T, parents:Seq[DynamicSource[_]] = Seq.empty)(using
       case Some(x) => x
       case _ => 
         for p <- parents do p.subscribe(parentListener)
-        fill(op)
+        fill(compute())
     }
   }
 
@@ -168,15 +197,14 @@ class DynamicValue[T](op: => T, parents:Seq[DynamicSource[_]] = Seq.empty)(using
   }
 
   /**
-    * Produces a dependent Latch, that uses "lazy observation" to keep itself up-to-date with this latch.
-    * Note: Latch uses flatMap to take advantage of Scala's syntactic sugar for monad-like classes, but
-    * the transform is a flatMap on the contained Future (ie, T => Future[B] not T => Latch[B]).
-    *
-    * A flatMap taking T => Latch[B] would be of limited use, as it would not have the "lazy observer"
-    * listener set up.
+    * Produces a dependent value that uses "lazy observation" to keep itself up-to-date with both this value
+    * and the inner value produced by `t`. If either changes, the result clears.
     */
   def flatMap[B](t: T => DynamicValue[B]): DynamicValue[B] = {
-    new DynamicValue(t(value).value, Seq(this))
+    val outer = this
+    new DynamicValue[B](throw IllegalStateException("unused"), Seq(outer)) {
+      override protected def compute(): B = dependOn(t(outer.value))
+    }
   }
 
   /** The value as it happens to be right now */
@@ -195,9 +223,19 @@ class PushVariable[T](initial:T)(onUpdate: T => Unit = (x:T) => ()) extends Stat
 
   val dynamic = DynamicValue[T](value)
 
+  /**
+    * Sets the value. If the new value is equal (==) to the current one, nothing happens: onUpdate is not
+    * called and dependents are not cleared. If you mutate a value in place, call `refresh()` to notify.
+    */
   def value_=(v:T):Unit = {
-    _value = v
-    onUpdate(v)
+    if v != _value then
+      _value = v
+      refresh()
+  }
+
+  /** Notifies onUpdate and dependents that the value has changed, e.g. after an in-place mutation. */
+  def refresh():Unit = {
+    onUpdate(_value)
     dynamic.clear()
   }
 
