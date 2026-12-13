@@ -18,7 +18,6 @@ case class ScaleToFit(width:Int, height:Int)(var content: VDomNode) extends DHtm
     left = Math.max((r.width - scale * width) / 2, 0)
     top = Math.max((r.height - scale * height) / 2, 0)
 
-    println(s"Scale is now $scale")
   }
 
   val rescaleEventListener:Event => Unit = { e => 
