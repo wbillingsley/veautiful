@@ -140,14 +140,17 @@ class DElement[+T <: dom.Element](name:String, var uniqEl:Option[Any] = None, ns
   }
 
   private def updateProperties(incoming:mutable.Map[String, PropVal]):Unit = {
-    // Update properties
+    // applyPropToNode only writes properties whose live value differs
     properties = incoming
     for v <- properties.values do applyPropToNode(v)
   }
 
+  /** Only removes styles that have gone, and only sets styles whose live value differs */
   private def updateStyles(incoming:Seq[InlineStyle]):Unit = {
-    removeStylesFromNode(styles)
-    applyStylesToNode(incoming)
+    for n <- domNode; decl <- styleOf(n) do
+      val incomingNames = incoming.iterator.map(_.name).toSet
+      for old <- styles if !incomingNames.contains(old.name) do decl.removeProperty(old.name)
+      for s <- incoming if decl.getPropertyValue(s.name) != s.value do decl.setProperty(s.name, s.value)
     styles = incoming
   }
 
@@ -170,9 +173,23 @@ class DElement[+T <: dom.Element](name:String, var uniqEl:Option[Any] = None, ns
   }
 
   private def applyPropToNode(p:PropVal):Unit = {
-    for n <- domNode do
-      n.asInstanceOf[js.Dynamic].updateDynamic(p.name)(p.value)
+    for n <- domNode do setPropOn(n, p)
   }
+
+  /**
+    * Sets a property on a DOM node, unless it already has that value. We compare against the node's live value
+    * rather than the last value we set, because the user can change some properties (e.g. by typing into an input),
+    * and we want the node put back to match. Skipping identical writes avoids side-effects such as an input's
+    * caret jumping to the end.
+    */
+  private def setPropOn(n:dom.Element, p:PropVal):Unit = {
+    val d = n.asInstanceOf[js.Dynamic]
+    if !js.special.strictEquals(d.selectDynamic(p.name), p.value) then d.updateDynamic(p.name)(p.value)
+  }
+
+  /** The inline style declaration of a node, if it has one (HTML and SVG elements both do) */
+  private def styleOf(n:dom.Element):Option[dom.CSSStyleDeclaration] =
+    n.asInstanceOf[js.Dynamic].style.asInstanceOf[js.UndefOr[dom.CSSStyleDeclaration]].toOption
 
   def applyAttrsToNode(as:Iterable[AttrVal]):Unit = {
     for { n <- domNode; a <- as } {
@@ -204,17 +221,11 @@ class DElement[+T <: dom.Element](name:String, var uniqEl:Option[Any] = None, ns
   }
 
   def applyStylesToNode(as:Iterable[InlineStyle]):Unit = {
-    domNode match {
-      case Some(h:html.Element) => as.foreach({x => h.style.setProperty(x.name, x.value) })
-      case _ => // nothing
-    }
+    for n <- domNode; decl <- styleOf(n); x <- as do decl.setProperty(x.name, x.value)
   }
 
   def removeStylesFromNode(as:Iterable[InlineStyle]):Unit = {
-    domNode match {
-      case Some(h:html.Element) => as.foreach({x => h.style.removeProperty(x.name) })
-      case _ => // nothing
-    }
+    for n <- domNode; decl <- styleOf(n); x <- as do decl.removeProperty(x.name)
   }
 
   def attrs(attrs:AttrVal*) = {
@@ -257,18 +268,25 @@ class DElement[+T <: dom.Element](name:String, var uniqEl:Option[Any] = None, ns
   }
 
 
+  /** Creates the bare DOM element. Separated out from create() so that tests can supply a stand-in node. */
+  protected def createNode():T = dom.document.createElementNS(ns, name).asInstanceOf[T]
+
   def create():T = {
-    val e = dom.document.createElementNS(ns, name).asInstanceOf[T]
+    val e = createNode()
 
     for { AttrVal(a, value) <- attributes.values } {
       e.setAttribute(a, value)
     }
 
+    // Properties after attributes, as some (e.g. an input's value) depend on attributes (e.g. its type)
+    for p <- properties.values do setPropOn(e, p)
+
     for { EventListener(t, _, capture) <- listeners.values } {
       e.addEventListener(t, eventDispatch, capture)
     }
 
-    applyStylesToNode(styles)
+    // Note: domNode isn't set until create() returns, so we apply styles to e directly
+    for decl <- styleOf(e); x <- styles do decl.setProperty(x.name, x.value)
 
     e
   }
