@@ -42,49 +42,24 @@ object Common {
 
   def markdown(s:String):VDomNode = marked.div(s)
   
-  def logoPaths = SVG.g(
-    SVG.path(
-      ^.attr("style") :=
-        """stroke: #ff930080;
-          |stroke-width: 7;
-          |stroke-linecap: round;
-          |fill: transparent;
-          |""".stripMargin,
-      ^.attr("d") :=
-        """M 87 386 l 210 0
-          |M 140 362 c -72 -100, -130 -52, -80 -22
-          |M 244 362 c 72 -100, 130 -52, 80 -22
-          |M 60 280 c -105 -140, -20 -218, 59 -199
-          |M 324 280 c 105 -140, 20 -218, -59 -199
-          |M 148 88 l 88 0
-          |M 169 88 c 0 -20, -12 -50, -42 -50
-          |M 192 88 l 0 -80
-          |M 215 88 c 0 -20, 12 -50, 42 -50
-          |M 165 109 l 54 0
-          |M 192 109 l 0 84
-          |""".stripMargin
-    ),
-    SVG.path(
-      ^.attr("style") :=
-        """stroke: #004479d0;
-          |stroke-width: 19;
-          |stroke-linecap: round;
-          |fill: transparent;
-          |""".stripMargin,
-      ^.attr("d") :=
-        """M 148 159 c 0 0, 0 -50, -50 -50 C 22 111, 16 241, 192 362
-          |C 368 241, 362 111, 286 109 c -50 0, -50 50, -50 50
-          |""".stripMargin
-    )
+  /** The logo, as a data URL bundled by webpack from branding/ (see docs/webpack.config.js) */
+  @js.native
+  @JSImport("veautiful-branding/veautiful-logo-with-baseline.svg", JSImport.Namespace)
+  private val logoUrl:String = js.native
+
+  /** The logo image, placed in the coordinates of the logo's own viewBox (-14 0 412 404) */
+  private def logoImage = SVG.image(
+    ^.href := logoUrl,
+    ^.attr("x") := -14, ^.attr("y") := 0, ^.attr("width") := 412, ^.attr("height") := 404
   )
-  
-  def logo(w:Int, h:Int) = <.svg(^.attr("viewBox") := "-4 0 396 400", ^.attr("width") := w, ^.attr("height") := h, ^.attr("style") := s"margin: ${h/8}px;",
-    logoPaths
+
+  def logo(w:Int, h:Int) = <.svg(^.attr("viewBox") := "-14 0 412 404", ^.attr("width") := w, ^.attr("height") := h, ^.attr("style") := s"margin: ${h/8}px;",
+    logoImage
   )
-  
+
   def logoWithTitle(w:Int, h:Int) = <.svg(
-    ^.attr("viewBox") := "-4 0 396 550", ^.attr("width") := w, ^.attr("height") := h, ^.attr("style") := s"margin: ${h/8}px;",
-    logoPaths,
+    ^.attr("viewBox") := "-14 0 412 550", ^.attr("width") := w, ^.attr("height") := h, ^.attr("style") := s"margin: ${h/8}px;",
+    logoImage,
     SVG.g(
       SVG.text(^.attr("x") := 192, ^.attr("y") := 396,
         ^.attr("style") :=

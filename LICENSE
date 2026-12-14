@@ -19,3 +19,19 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+--------------------------------------------------------------------------------
+
+Exclusions
+
+The MIT License above does not apply to the Veautiful logo or other project
+branding. This means:
+
+  * the files in the branding/ directory
+  * docs/veautiful-small.png
+
+Copyright (c) William Billingsley. All rights reserved, except as permitted
+in TRADEMARKS.md.
+
+The MIT License also grants no rights to use the name "Veautiful" or the
+Veautiful logo as trademarks. See TRADEMARKS.md for how they may be used.
