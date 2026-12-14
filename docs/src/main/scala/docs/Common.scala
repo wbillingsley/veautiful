@@ -57,6 +57,16 @@ object Common {
     logoImage
   )
 
+  /** The Doctacular logo, as a data URL bundled by webpack from branding/ (see docs/webpack.config.js) */
+  @js.native
+  @JSImport("veautiful-branding/doctacular-logo.svg", JSImport.Namespace)
+  private val doctacularLogoUrl:String = js.native
+
+  def doctacularLogo(w:Int, h:Int) = <.img(
+    ^.src := doctacularLogoUrl, ^.alt := "Doctacular logo",
+    ^.attr("width") := w, ^.attr("height") := h
+  )
+
   def logoWithTitle(w:Int, h:Int) = <.svg(
     ^.attr("viewBox") := "-14 0 412 550", ^.attr("width") := w, ^.attr("height") := h, ^.attr("style") := s"margin: ${h/8}px;",
     logoImage,

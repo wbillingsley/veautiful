@@ -6,6 +6,7 @@ import org.scalajs.dom
 import docs.Common._
 
 val introPage = <.div(
+  <.div(^.style := "text-align: center; margin-top: 50px;", doctacularLogo(150, 150)),
   markdown(
     s"""# Doctacular
       | 
