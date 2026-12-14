@@ -11,22 +11,28 @@ object HLJS extends js.Object:
   def highlight(code:String, d:js.Dictionary[String]):js.Dynamic = js.native
   def getLanguage(lang:String):js.Dynamic = js.native
 
+/** A marked instance. (Since marked 8, code highlighting is an extension rather than an option to parse.) */
 @js.native
-@JSImport("marked", "marked")
-object Marked extends js.Object:
-  def parse(s:String, d:js.Dictionary[js.Function]):String = js.native
+@JSImport("marked", "Marked")
+class Marked(extensions:js.Any*) extends js.Object:
+  def parse(s:String):String = js.native
   def parseInline(s:String):String = js.native
 
-given marked:Markup = Markup({ (s:String) => Marked.parse(s, js.Dictionary("highlight" -> 
-    { (code:String, lang:String) => 
-      import scalajs.js.DynamicImplicits.truthValue
-      val l = if HLJS.getLanguage(lang) then lang else "plaintext"
-      HLJS.highlight(code, js.Dictionary("language" -> l)).value 
-    }
-  )) 
-})
+@js.native
+@JSImport("marked-highlight", "markedHighlight")
+def markedHighlight(options:js.Dictionary[js.Any]):js.Any = js.native
 
-val markedInline:Markup = Markup({ (s:String) => Marked.parseInline(s) })
+val markdownParser = new Marked(markedHighlight(js.Dictionary(
+  "highlight" -> { (code:String, lang:String) =>
+    import scalajs.js.DynamicImplicits.truthValue
+    val l = if HLJS.getLanguage(lang) then lang else "plaintext"
+    HLJS.highlight(code, js.Dictionary("language" -> l)).value
+  }
+)))
+
+given marked:Markup = Markup({ (s:String) => markdownParser.parse(s) })
+
+val markedInline:Markup = Markup({ (s:String) => markdownParser.parseInline(s) })
 
 
 /**

@@ -75,15 +75,41 @@ def intro = <.div(
       |doctacular (a system for publishing docs or teaching sites) are published to Maven Central and listed on 
       |[Scaladex](https://index.scala-lang.org/wbillingsley/veautiful).
       |
+      |
+      |### Most recent stable release
+      |
+      |The most recent stable release is **$latestVersion**, built with Scala $latestScalaVersion and Scala.js $latestScalaJSVersion.
+      |
       |```
-      |"com.wbillingsley" %%% "veautiful" % "$latestVersion" // just the core toolkit, latest milestone
+      |"com.wbillingsley" %%% "veautiful" % "$latestVersion" // just the core toolkit
       |```
       |
       |or
       |
       |```
-      |"com.wbillingsley" %%% "doctacular" % "$latestVersion" // also includes some components and the site system, latest milestone
+      |"com.wbillingsley" %%% "doctacular" % "$latestVersion" // also includes some components and the site system
       |```
+      |
+      |### Development snapshot
+      |
+      |The version under development, **$snapshotVersion**, is built with Scala $snapshotScalaVersion and Scala.js $snapshotScalaJSVersion.
+      |It is published to the Maven Central snapshots repository whenever the master branch is updated. 
+      | 
+      |These docs describe it, so a few things here may not apply to $latestVersion.
+      |
+      |To use it from sbt, add the snapshots repository as a resolver:
+      |
+      |```
+      |resolvers += Resolver.sonatypeCentralSnapshots // sbt 1.11 or later
+      |
+      |// or, for older versions of sbt:
+      |// resolvers += "Central Snapshots" at
+      |//   "https://central.sonatype.com/repository/maven-snapshots/"
+      |
+      |libraryDependencies += "com.wbillingsley" %%% "doctacular" % "$snapshotVersion"
+      |```
+      |
+      |Your project will need Scala $snapshotScalaVersion or later, and the Scala.js plugin $snapshotScalaJSVersion or later.
       |
       |The sourcecode is published to [GitHub](https://github.com/wbillingsley/veautiful) using the MIT Licence.
       |

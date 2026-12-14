@@ -9,7 +9,15 @@ import org.scalajs.dom
 given siteStyles:StyleSuite = StyleSuite()
 val site = Site()
 
+/** The latest version published to Maven Central, and the Scala and Scala.js versions it was built with */
 val latestVersion = "0.3.0"
+val latestScalaVersion = "3.1.2"
+val latestScalaJSVersion = "1.10.0"
+
+/** The version in development, published as a snapshot from master, and the Scala and Scala.js versions it is built with */
+val snapshotVersion = "0.4.0-SNAPSHOT"
+val snapshotScalaVersion = "3.9.0"
+val snapshotScalaJSVersion = "1.23.0"
 
 /** A style class for embedded examples */
 val embeddedExampleStyle = Styling(
