@@ -20,3 +20,6 @@ node_modules/
 
 # Ignore docs/packed in development
 docs/packed/
+
+# macOS Finder metadata
+.DS_Store
