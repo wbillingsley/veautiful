@@ -19,14 +19,6 @@ object PredefinedElementChild {
   case class EventListener[-T <: Event](`type`:String, func:Function[T, _], capture:Boolean=false) extends PredefinedElementChild //TODO: Add other flags, e.g. once & passive
 }
 
-object DElement {
-  @deprecated("moved to top-level definition html.NS or html.htmlNS in 0.3-M2")
-  val htmlNS = "http://www.w3.org/1999/xhtml"
-  
-  @deprecated("moved to top-level definition svg.NS or html.svgNS in 0.3-M2")
-  val svgNS = "http://www.w3.org/2000/svg"
-}
-
 /**
   * An individual item that can be passed into the `apply` method of a DElement. e.g. in
   * 
@@ -345,7 +337,7 @@ class DElement[+T <: dom.Element](name:String, var uniqEl:Option[Any] = None, ns
   * @param ns the namespace of the element
   * @param modifiers any number of ElementChildren, applied in order
   */
-class DElementBlueprint[+T <: dom.Element](name:String, ns:String = DElement.htmlNS, modifiers:Seq[ElementChild[T]] = scala.collection.immutable.ArraySeq.empty) 
+class DElementBlueprint[+T <: dom.Element](name:String, ns:String = NS, modifiers:Seq[ElementChild[T]] = scala.collection.immutable.ArraySeq.empty) 
   extends Blueprint[DElement[T]](classOf[DElement[T]]) {
 
     def apply(modifiers:ElementChild[T]*):DElementBlueprint[T] = DElementBlueprint[T](name, ns, this.modifiers ++ modifiers)

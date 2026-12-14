@@ -6,6 +6,16 @@
 
 Most code needs no changes. Check these if they apply to you:
 
+- **The aliases deprecated in 0.3-M2 are removed.** Use the new names:
+
+  | Removed            | Use instead                                                   |
+  |--------------------|---------------------------------------------------------------|
+  | `VHtmlComponent`   | `DDomComponent` (or `DHtmlComponent` if it renders HTML)      |
+  | `HTMLAppliable`    | `DHtmlModifier`                                               |
+  | `VHTMLElement`     | `DHtmlElement`                                                |
+  | `DElement.htmlNS`  | `html.NS`                                                     |
+  | `DElement.svgNS`   | `svg.NS`                                                      |
+
 - **`DefaultReconciler` takes `skipIdentical` instead of `shouldUpdate`.** If you built one yourself, e.g.
   `new DefaultReconciler(cond)`, use `Reconciler.onlyIf(cond)` instead. `onlyIf` can now also wrap any
   reconciler: `myReconciler.onlyIf(cond)`. `Reconciler.default` and `Reconciler.onlyIf` are unchanged.

@@ -1,6 +1,6 @@
 package docs
 
-import com.wbillingsley.veautiful.html.{<, EventMethods, DHtmlComponent, VDomNode, ^, VHTMLElement}
+import com.wbillingsley.veautiful.html.{<, EventMethods, DHtmlComponent, VDomNode, ^, DHtmlElement}
 import org.scalajs.dom
 import org.scalajs.dom.raw.HTMLInputElement
 
@@ -125,7 +125,7 @@ object ToDoList {
           |    /* holds the text we're typing in, React-like updated on each keypress */
           |    private var adding:Option[String] = None
           |
-          |    override def render:VHTMLElement = <.div(^.cls := "input-group",
+          |    override def render:DHtmlElement = <.div(^.cls := "input-group",
           |      <.input(^.attr("type") := "text", ^.cls := "form-control",
           |        ^.attr("placeholder") := "type item here",
           |        ^.prop("value") := adding.getOrElse(""),

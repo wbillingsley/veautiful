@@ -53,7 +53,7 @@ class Markup(val transform:(String) => String) extends MarkupTransformer[dom.htm
     * var, and "MakeItSo" will update it if the data has changed.
     * @param data
     */
-  case class Settable(bp:DElementBlueprint[Element] = <.div(^.cls := "markup-node"))(data:String) extends VHtmlComponent with Morphing(data) {
+  case class Settable(bp:DElementBlueprint[Element] = <.div(^.cls := "markup-node"))(data:String) extends DDomComponent with Morphing(data) {
     override val morpher = createMorpher(this)
     def render = <.div(^.cls := "markup-node")(^.prop.innerHTML := transform(prop))
   }

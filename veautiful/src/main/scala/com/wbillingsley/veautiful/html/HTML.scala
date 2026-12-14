@@ -66,16 +66,6 @@ type DSvgModifier = veautiful.svg.DSvgModifier
 /** For convenience, we alias the VSVGModifier type into the html package as well */
 type DDomModifier = veautiful.dom.DDomModifier
 
-
-@deprecated("This has been renamed to DDomComponent since 0.3-M2. Or use DHtmlComponent if you produce DHtmlContent")
-type VHtmlComponent = DDomComponent
-
-@deprecated("This has been renamed to DHtmlModifier since 0.3-M2")
-type HTMLAppliable = DHtmlModifier
-
-@deprecated("This has been renamed to DHtmlElement since 0.3-M2")
-type VHTMLElement = DHtmlElement
-
 /**
  * Gives us a method for creating C[T]s for subtypes of DOM elements.
  * Used by the HTML and SVG DSLs so that we can use the same DSL to build
