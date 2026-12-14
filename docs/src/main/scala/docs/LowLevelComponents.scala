@@ -208,6 +208,16 @@ def lowlevelComponents = <.div(Common.markdown(
       |But for everyday work, it's often nicer to use something declarative and high level. Veautiful UIs are similar: most of the code we write is 
       |declarative, but when we need to we can insert some mutation.
       |
+      |In between, an element's *reconciler* decides how its children are brought up to date. It can be set with `^.reconciler := ...`:
+      |
+      |* `Reconciler.default` diffs the children and then asks every child it kept to update.
+      |* `Reconciler.isolated` is the same, but it leaves alone any child whose target is the very same instance, assuming it keeps
+      |  itself up to date. This only makes a difference where instances are reused, such as the static children of a dynamic element.
+      |* `Reconciler.onlyIf(condition)` only updates the children at all when the condition is true (a little like React's `shouldComponentUpdate`).
+      |
+      |You can also write your own, by implementing `Reconciler`. `DefaultReconciler`'s `diffs` and `processDiffs` and `Reconciler.updateChild`
+      |are available as building blocks.
+      |
       |""".stripMargin)
   )
 

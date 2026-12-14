@@ -9,6 +9,15 @@ import org.scalajs.dom
 
 val time = for _ <- Animator.now yield (new js.Date()).toLocaleTimeString()
 
+val loggedInUser = PushVariable[Option[String]](None)()
+
+def userBanner = <.dynamic.div(
+  for u <- loggedInUser.dynamic yield u match {
+    case Some(name) => <.span(s"Logged in as $name ", <.button(^.onClick --> (loggedInUser.value = None), "Log out"))
+    case None => <.span(<.button(^.onClick --> (loggedInUser.value = Some("Algernon")), "Log in"))
+  }
+)
+
 object HelloMyNameIs extends DHtmlComponent {
   val name = stateVariable("Fred")
 
@@ -111,8 +120,10 @@ def dynamicState = <.div(Common.markdown(
     |
     |Those dynamic elements in the rendering tree will listen to the dynamic modifiers, and update themselves when they change:
     |
-    |* A dynamic property or attribute binding (using `<--`) will update itself immediately
-    |* A dynamic variable containing content or other modifiers will trigger a request for an animation frame to update it.
+    |* A dynamic property or attribute binding (using `<--`) will update when its value changes
+    |* A dynamic variable containing content or other modifiers will update that content when its value changes
+    |
+    |Either way, the update happens in the next animation frame, so several changes in a row cause only one update.
     |
     |
     |For example, let's show the time. `Animator.now` has a dynamic value containing the result of performance.now; let's derive
@@ -142,6 +153,56 @@ def dynamicState = <.div(Common.markdown(
   ),
   Common.markdown("""
     |
+    |### Rendering part of the page from a dynamic value
+    |
+    |A dynamic value can also produce a whole piece of content. For example, the user section of a banner, which depends on who is 
+    |logged in:
+    |
+    |```scala
+    |val loggedInUser = PushVariable[Option[String]](None)()
+    |
+    |def userBanner = <.dynamic.div(
+    |  for u <- loggedInUser.dynamic yield u match {
+    |    case Some(name) => <.span(s"Logged in as $name ", <.button(^.onClick --> (loggedInUser.value = None), "Log out"))
+    |    case None => <.span(<.button(^.onClick --> (loggedInUser.value = Some("Algernon")), "Log in"))
+    |  }
+    |)
+    |```
+    |
+    |""".stripMargin),
+  <.div(^.cls := embeddedExampleStyle.className,
+    userBanner
+  ),
+  Common.markdown("""
+    |
+    |This works a little like an inline component: the body of the `yield` is its render function, and it runs again whenever 
+    |`loggedInUser` changes.
+    |
+    |### What updates when
+    |
+    |When one of a dynamic element's values changes, the element re-renders, much like a lightweight component. Its static children 
+    |are built once and reused, but they are still asked to update, so a component inside a dynamic element re-renders when the 
+    |dynamic element does.
+    |
+    |The rule of thumb is to put everything that depends on a dynamic value *inside* the function that derives from it (the `map`, or
+    |the `yield` of a `for`). A plain expression written directly in a dynamic element is evaluated once, when the element is described,
+    |so it will not change:
+    |
+    |```scala
+    |dynamic.div(
+    |  p(model.name),                                  // read once, when this is rendered
+    |  for c <- count yield p(s"$c and ${model.name}") // read again every time count changes
+    |)
+    |```
+    |
+    |If a piece of the page depends on state that isn't dynamic, make it a component.
+    |
+    |Dynamic elements are at their best binding values into small elements, and rendering small pieces of content from a dynamic 
+    |value. For a larger piece of UI with its own structure, a component (using `dynamicState`) is usually clearer.
+    |
+    |If a dynamic element's static children keep themselves up to date (for instance, they are dynamic elements themselves), 
+    |you can stop them being asked to update on every change with `^.reconciler := Reconciler.isolated`. That's an optimisation 
+    |for large static children; most of the time you won't need it.
     |
     |### Why `dynamic.div`?
     |
