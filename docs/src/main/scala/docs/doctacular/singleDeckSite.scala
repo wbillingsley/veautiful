@@ -24,12 +24,14 @@ val singleDeck = <.div(marked.div(
        |```html
        |<!DOCTYPE html>
        |<html>
+       |  <!-- a Markdown parser, because we'll include Markdown in our slides. It goes before our script, so it's loaded first -->
+       |  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/4.2.5/marked.min.js"></script>
        |  <!-- or whatever scala-cli generates your script as -->
        |  <script src="myapp.main.js"></script>
        |</html>
        |```
        |
-       |That's it. `head` and `body` tags are not mandatory in HTML (the browser wiill infer them) so we've left them out and just put in the script tag.
+       |That's it. `head` and `body` tags are not mandatory in HTML (the browser wiill infer them) so we've left them out and just put in the script tags.
        |
        |### Mounting a single deck
        |
@@ -41,13 +43,14 @@ val singleDeck = <.div(marked.div(
        |import $$dep.`com.wbillingsley::doctacular::${docs.latestVersion}`
        |
        |// So we don't have to keep saying com.wbillingsley everywhere
-       |import com.wbillingsley.veautiful.veautiful.html.*
+       |import com.wbillingsley.veautiful.html.*
        |import com.wbillingsley.veautiful.doctacular.*
-       |import installers.installMarked
+       |import scala.scalajs.js
        |
-       |// Two lines to load marked.js dynamically, because we'll include Markdown in our slides
+       |// This makes marked.js "implicitly" available to the DeckBuilder to parse Markdown
+       |given marked:Markup = Markup { (s:String) => js.Dynamic.global.marked.parse(s).asInstanceOf[String] }
+       |
        |val root = mountToBody(HTML.div("Loading..."))
-       |given root.installMarked() // this makes marked.js "implicitly" available to the DeckBuilder to parse Markdown
        |
        |// Now just script and mount the deck
        |DeckBuilder(1920, 1080)

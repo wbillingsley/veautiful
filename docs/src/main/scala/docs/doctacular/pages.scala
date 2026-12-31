@@ -39,20 +39,25 @@ val pages = <.div(
       |
       |Commonly, we'll want to use some markdown in the page. 
       |
-      |There are many ways to install a markdown parser into your site. For example, using Yarn or Webpack, or as a script tag 
-      |in the head of the HTML page. However, if you are looking for something very very small for a tiny site, e.g. a presentation, there
-      |is also a method to install one dynamically:
+      |There are many ways to install a markdown parser into your site. For example, larger sites might import one from npm using
+      |Vite or Webpack. For a tiny site, e.g. a presentation, the simplest is a script tag in the HTML page. Put it before your
+      |own script, so that the parser is there by the time your code runs:
+      |
+      |```html
+      |<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/4.2.5/marked.min.js"></script>
+      |<script src="myapp.main.js"></script>
+      |```
+      |
+      |Then tell Veautiful how to call it:
       |
       |```scala
+      |import com.wbillingsley.veautiful.html.*
       |import com.wbillingsley.veautiful.doctacular.*
-      |
-      |// Adds the "installMarked" method to `site`
-      |import com.wbillingsley.doctacular.installers.installMarked
+      |import scala.scalajs.js
       |
       |val site = Site()
       |
-      |// Dynamically loads and installs Marked.js into the page.
-      |given marked:Markup = site.installMarked()
+      |given marked:Markup = Markup { (s:String) => js.Dynamic.global.marked.parse(s).asInstanceOf[String] }
       |```
       |
       |This puts the `Markup` component into a named given parameter.
@@ -61,11 +66,6 @@ val pages = <.div(
       |
       |* So long as it's in the package, or imported, methods that look for a given Markup component (e.g. `DeckBuilder.markdownSlide`) will just work
       |* Because it's named, we can call `marked.div(string)` to insert parsed Markdown anywhere else we want, e.g. in the middle of a page.
-      |
-      |There are other ways to install marked. This is just a super-easy one-liner.
-      |As this is loading dynamically, but returning synchronously, however, you might see a brief flash in the content:
-      |While the marked.js script loads, markdown content will show that the script is still loading. When it is loaded, the site's router
-      |will re-render now that the Markdown parser is present.
       |
       |### Interspersing Markdown with interactive content
       |
