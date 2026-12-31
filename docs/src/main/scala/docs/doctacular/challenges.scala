@@ -79,6 +79,9 @@ val challenges = <.div(
       |)
       |```
       |
+      |The challenge isn't built until the user first visits it, and is then kept. It's best to define it using `def` (or `lazy val`), as above.
+      |Scala builds all the `val`s in an object together, so if it were a `val`, using anything else in the same object would build it too.
+      |
       |### What shows in the DOM
       |
       |At any time, one `Level` (including all its `Stages`) is loaded into the DOM, with only the current Stage made visible. This helps to ensure that

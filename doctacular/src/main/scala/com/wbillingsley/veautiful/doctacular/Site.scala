@@ -73,11 +73,11 @@ class Site() {
   }
 
   given ListPathPlayer[Seq[Challenge.Level]] with
+    def kind = "challenges"
+
+    def defaultSubpath = List("0", "0")
+
     extension (levels:Seq[Challenge.Level]) {
-      def kind = "challenges"
-
-      def defaultSubpath = List("0", "0")
-
       def view(name:String, subpath:List[String]) = {
         val c = Challenge(
           levels = levels,
@@ -133,7 +133,7 @@ class Site() {
     addOtherResource(name, PlayableListPathResource(content))
   }
 
-  def addVideo[T : VideoPlayer](name: String, video:T):VideoRoute = {
+  def addVideo[T : VideoPlayer](name: String, video: => T):VideoRoute = {
     addVideoResource(name, PlayableVideo(video))
   }
   

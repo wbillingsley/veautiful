@@ -24,27 +24,35 @@ trait ListPathResource {
   * for which we have a given player
   */
 trait ListPathPlayer[T]:
-  extension (v:T) {
-    /** A string to include in the path element, in place of "videos", "pages" */
-    def kind:String    
+  // kind and defaultSubpath belong to the player, not the content, so that content can be added to a site (which needs
+  // its route) without having to build it.
 
+  /** A string to include in the path element, in place of "videos", "pages" */
+  def kind:String
+
+  /** The subpath that links to newly added content should go to */
+  def defaultSubpath:List[String]
+
+  extension (v:T) {
     // We need to at least be able to put the content on the screen
     // The name is passed through because the player might wish to integrate controls that do navigation
     // (which requires the deck name for the route)
     def view(name:String, subpath:List[String]):VDomContent
-
-    def defaultSubpath:List[String]
-
   }
 
 /**
   * To allow us to (effecitvely) store the video alongside its given player, we also define a PlayableVideo class
   * that captures these.
+  *
+  * The content is not built until it is first shown, and is then kept. A site can contain a lot of content, and most visits
+  * only look at some of it.
   */
-class PlayableListPathResource[T : ListPathPlayer](content:T) extends ListPathResource {
-    def view(name:String, subpath:List[String]) = content.view(name, subpath)
+class PlayableListPathResource[T](content: => T)(using player:ListPathPlayer[T]) extends ListPathResource {
+    private lazy val loaded:T = content
 
-    def kind = content.kind
+    def view(name:String, subpath:List[String]) = loaded.view(name, subpath)
 
-    def defaultSubpath:List[String] = content.defaultSubpath
+    def kind = player.kind
+
+    def defaultSubpath:List[String] = player.defaultSubpath
 }

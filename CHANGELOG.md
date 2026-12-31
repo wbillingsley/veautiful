@@ -34,6 +34,24 @@ Most code needs no changes. Check these if they apply to you:
   Reads that depend on a dynamic value should be inside its `map` or the `yield` of a `for`; a plain expression
   in a dynamic element is evaluated once, when the element is described.
 
+#### Sites that use Doctacular
+
+- **In a `ListPathPlayer`, `kind` and `defaultSubpath` are members of the player, not extension methods.** Search for
+  `ListPathPlayer`. If the site defines its own player, move those two out of the `extension` block. `view` stays in it.
+
+  ```scala
+  given ListPathPlayer[MyContent] with
+    def kind = "my-content"
+    def defaultSubpath = List("0")
+
+    extension (c:MyContent)
+      def view(name:String, subpath:List[String]) = ...
+  ```
+
+- **Decks, videos, challenges, and other content are built when first visited**, not when the site starts, and are then
+  kept. Nothing needs changing unless the site relied on their side effects at startup. To benefit, define content with
+  `def` or `lazy val`: a `val` is built as soon as anything else in the same object is used.
+
 ### Fixed
 
 - Dynamic elements duplicated their static children every time a dynamic value changed.
@@ -46,6 +64,8 @@ Most code needs no changes. Check these if they apply to you:
 - Detaching a dynamic element scheduled a pointless re-render.
 - `DynamicValue.flatMap` did not update when the inner value changed, and kept subscriptions to inner values it
   no longer used.
+- Decks, videos, challenges, and other content added to a `Site` were all built when the site started. Each is now
+  built when it is first visited, and then kept.
 - Removed debug output from `DynamicElement` and `ScaleToFit`.
 
 ### Added

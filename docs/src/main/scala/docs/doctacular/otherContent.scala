@@ -17,14 +17,14 @@ def otherContent = <.div(
     |
     |```scala
     |given ListPathPlayer[Seq[Challenge.Level]] with
+    |    // This string appears in the URL. E.g. challenges/my-challenge/3/2
+    |    def kind = "challenges"
+    |
+    |    // When the content is added to the site, what subpath should the link go to?
+    |    // e.g. in this case, we want to go to level 0, stage 0
+    |    def defaultSubpath = List("0", "0")
+    |
     |    extension (levels:Seq[Challenge.Level]) {
-    |      // This string appears in the URL. E.g. challenges/my-challenge/3/2
-    |      def kind = "challenges"
-    |
-    |      // When the content is added to the site, what subpath should the link go to?
-    |      // e.g. in this case, we want to go to level 0, stage 0
-    |      def defaultSubpath = List("0", "0")
-    |
     |      // The method to implement to render this kind of content
     |      def view(name:String, subpath:List[String]) = {
     |
@@ -58,6 +58,8 @@ def otherContent = <.div(
     |  "My Special Content" -> addOther("my-content", myContent)
     |)
     |```
+    |
+    |As with decks, videos, and challenges, the content isn't built until the user first visits it. After that, it is kept.
     |""".stripMargin
   )
 )
