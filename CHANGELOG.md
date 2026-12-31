@@ -36,6 +36,18 @@ Most code needs no changes. Check these if they apply to you:
 
 #### Sites that use Doctacular
 
+- **`Challenge.Level` takes its stages in a second parameter list.** Search for `Level(`.
+
+  ```scala
+  Level("Intro", Seq(a, b))          // before
+  Level("Intro")(Seq(a, b))          // after
+
+  case Level(name, stages) => ...    // before
+  case l @ Level(name) => l.stages   // after
+  ```
+
+  Levels are now equal if they have the same name. Before, they were rarely equal, as stages are components.
+
 - **In a `ListPathPlayer`, `kind` and `defaultSubpath` are members of the player, not extension methods.** Search for
   `ListPathPlayer`. If the site defines its own player, move those two out of the `extension` block. `view` stays in it.
 

@@ -23,11 +23,11 @@ val challenges = <.div(
       |Challenges are divided into levels, that are then divided into stages. This is the internal definition of the Level class:
       |
       |```scala
-      |/** A Level has a name and a sequences of Stages */
-      |case class Level(name:String, stages:Seq[Stage])
+      |/** A Level has a name and a sequence of Stages */
+      |case class Level(name:String)(val stages:Seq[Stage])
       |```
       |
-      |As you can see, a Level is simply a named sequence of stages.
+      |As you can see, a Level is simply a named sequence of stages. Levels are equal if they have the same name.
       |
       |### Stages
       |
@@ -55,12 +55,12 @@ val challenges = <.div(
       |
       |```scala
       |def myChallenge = Seq(
-      |  Level("Intro", Seq(
+      |  Level("Intro")(Seq(
       |    YouTubeStage(someVideo),
       |    MarkdownStage(someContent),
       |    ExerciseStage(someExercise)
       |  )),
-      |  Level("Summary", Seq(
+      |  Level("Summary")(Seq(
       |    MarkdownStage(someContent),
       |    ExerciseStage(someExercise)
       |  ))

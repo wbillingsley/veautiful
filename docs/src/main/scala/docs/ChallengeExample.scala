@@ -25,7 +25,7 @@ object ChallengeExample {
     override def completion: Challenge.Completion = if rendered then Challenge.Open else Challenge.Incomplete
 
   val levels = Seq(
-    Challenge.Level("Introduction", Seq(
+    Challenge.Level("Introduction")(Seq(
       MarkdownStage(
         """## Challenges
           |
@@ -51,7 +51,7 @@ object ChallengeExample {
           |""".stripMargin
       )
     )),
-    Challenge.Level("Level two", Seq(
+    Challenge.Level("Level two")(Seq(
       YouTubeStage("asdf"),
       MarkdownStage(
         """## Goodbye world

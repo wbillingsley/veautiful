@@ -97,8 +97,13 @@ object Challenge {
 
   }
 
-  /** A Level has a name and a sequences of Stages */
-  case class Level(name:String, stages:Seq[Stage])
+  /**
+    * A Level has a name and a sequence of Stages.
+    *
+    * Levels are equal if they have the same name. Stages are components, so two of them usually aren't equal even if
+    * they have the same content. If they counted, a level that was defined in a `def` would never equal itself.
+    */
+  case class Level(name:String)(val stages:Seq[Stage])
 
   sealed trait Completion {
     def cssClass:String
