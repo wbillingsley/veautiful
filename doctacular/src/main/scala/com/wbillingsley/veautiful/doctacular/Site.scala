@@ -78,19 +78,13 @@ class Site() {
     def defaultSubpath = List("0", "0")
 
     extension (levels:Seq[Challenge.Level]) {
-      def view(name:String, subpath:List[String]) = {
-        val c = Challenge(
-          levels = levels,
-          homePath = (_:Challenge) => router.path(HomeRoute),
-          levelPath = (c:Challenge, l:Int) => router.path(ListPathRoute("challenges", name, List(l.toString))),
-          stagePath = (c:Challenge, l:Int, s:Int) => router.path(ListPathRoute("challenges", name, List(l.toString, s.toString))),
-        )
-
-        subpath match {
-          case Nil => c.show(0, 0)
-          case l :: Nil => c.show(l.toInt, 0)
-          case l :: s :: _ => c.show(l.toInt, s.toInt)
+      def view(name:String, subpath:List[String]):VDomContent = {
+        val (level, stage) = subpath match {
+          case Nil => (0, 0)
+          case l :: Nil => (l.toInt, 0)
+          case l :: s :: _ => (l.toInt, s.toInt)
         }
+        DoctacularChallengePlayer(Site.this, name, levels)(level, stage)
       }
 
     }

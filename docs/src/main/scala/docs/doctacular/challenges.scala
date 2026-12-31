@@ -27,7 +27,8 @@ val challenges = <.div(
       |case class Level(name:String)(val stages:Seq[Stage])
       |```
       |
-      |As you can see, a Level is simply a named sequence of stages. Levels are equal if they have the same name.
+      |As you can see, a Level is simply a named sequence of stages. Levels are equal if they have the same name, so it doesn't matter
+      |whether you define your challenge in a `val` or a `def`: its stages are kept as the user moves around within a level.
       |
       |### Stages
       |

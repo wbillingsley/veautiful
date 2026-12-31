@@ -1,5 +1,6 @@
 package com.wbillingsley.veautiful.doctacular
 
+import com.wbillingsley.veautiful.Morphing
 import com.wbillingsley.veautiful.html.{<, DElement, SVG, Styling, DHtmlModifier, DHtmlComponent, DDomContent, ^, CustomElementChild, VHtmlElement}
 import com.wbillingsley.veautiful.templates.{Sequencer, templateStyleSuite}
 import Sequencer.LayoutFunc
@@ -260,4 +261,32 @@ class Challenge(val levels: Seq[Challenge.Level],
     )
   }
 
+}
+
+/**
+  * Plays a challenge within a Site. As with decks, the level and stage are properties it can morph, so when the route
+  * changes to another stage, the same Challenge is kept and only shows a different stage.
+  */
+case class DoctacularChallengePlayer(
+  site:Site, name:String, levels:Seq[Challenge.Level]
+)(
+  level:Int = 0, stage:Int = 0
+) extends DHtmlComponent with Morphing((level, stage)) {
+  val morpher = createMorpher(this)
+
+  private def path(subpath:Int*) = site.router.path(site.ListPathRoute("challenges", name, subpath.map(_.toString).toList))
+
+  private val challenge = Challenge(
+    levels = levels,
+    homePath = _ => site.router.path(site.HomeRoute),
+    levelPath = (_, l) => path(l),
+    stagePath = (_, l, s) => path(l, s)
+  )
+
+  override def render = {
+    val (level, stage) = prop
+    challenge.level = level
+    challenge.stage = stage
+    <.div(challenge)
+  }
 }

@@ -64,6 +64,9 @@ Most code needs no changes. Check these if they apply to you:
   kept. Nothing needs changing unless the site relied on their side effects at startup. To benefit, define content with
   `def` or `lazy val`: a `val` is built as soon as anything else in the same object is used.
 
+- **If the site creates a `Challenge` for each route itself**, rather than using `site.addChallenge`, moving between stages
+  re-creates them, so videos lose their place. Use `site.addChallenge`, or keep one `Challenge` and call `show` on it.
+
 ### Fixed
 
 - Dynamic elements duplicated their static children every time a dynamic value changed.
@@ -78,6 +81,8 @@ Most code needs no changes. Check these if they apply to you:
   no longer used.
 - Decks, videos, challenges, and other content added to a `Site` were all built when the site started. Each is now
   built when it is first visited, and then kept.
+- Moving between stages of a challenge in a `Site` re-created all the stages in the level, so videos reloaded and
+  lost their place. They are now only re-created when moving between levels.
 - Removed debug output from `DynamicElement` and `ScaleToFit`.
 
 ### Added

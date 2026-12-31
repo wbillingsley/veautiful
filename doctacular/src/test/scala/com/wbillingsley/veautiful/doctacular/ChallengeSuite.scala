@@ -22,4 +22,14 @@ class ChallengeSuite extends munit.FunSuite {
     assertNotEquals(levels(0), levels(1))
   }
 
+  test("A site's challenge player is kept when only the stage changes, even if the levels are re-evaluated") {
+    // Creating a Site needs a document, which the test environment doesn't have. The player only uses it to make links.
+    val site:Site = null
+    val player = DoctacularChallengePlayer(site, "test", levels)(0, 0)
+
+    assertEquals(player, DoctacularChallengePlayer(site, "test", levels)(0, 1))
+    assertNotEquals(player, DoctacularChallengePlayer(site, "other", levels)(0, 0))
+    assertNotEquals(player, DoctacularChallengePlayer(site, "test", levels.take(1))(0, 0))
+  }
+
 }
