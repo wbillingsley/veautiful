@@ -9,8 +9,19 @@ object Challenge {
 
   val challengeHeaderHeight = "50px"
   val challengeNavWidth = "240px"
-  val challengeHeaderBackground = "#444"
-  val challengeHeaderColour = "white"
+
+  // Colours default to the site's (see PageLayout.themeStyle), or to the same colours as a site if there isn't one.
+  // Each can be changed just for challenges by setting its variable, e.g.
+  // Challenge.defaultTheme.addRules("--challenge-nav-background: white;")
+  val challengeNavBackground = "var(--challenge-nav-background, var(--site-nav-background, #f9f9ff))"
+  val challengeNavBorder = "var(--challenge-nav-border, var(--site-nav-border, 1px solid rgba(0,0,0,0.7)))"
+  val challengeHeaderBackground = s"var(--challenge-header-background, $challengeNavBackground)"
+  val challengeHeaderColour = "var(--challenge-header-color, inherit)"
+  val challengeActiveBackground = "var(--challenge-active-background, var(--site-nav-active-background, #ffffff80))"
+  val challengeAccent = "var(--challenge-accent, var(--site-nav-accent, orange))"
+
+  /** Between levels, and between the buttons in the header. Translucent grey, so it shows on light and dark colours. */
+  val challengeDivider = "var(--challenge-divider, 1px solid rgba(128,128,128,0.35))"
 
   private val iconHover = "opacity: 0.65;"
 
@@ -32,27 +43,36 @@ object Challenge {
     " .challenge-header" ->
       s"""grid-area: header;
         |position: relative;
-        |border-bottom: 1px solid lightgrey;
+        |border-bottom: $challengeNavBorder;
         |background: $challengeHeaderBackground;
         |color: $challengeHeaderColour;""".stripMargin,
+    // A line above the navigation, for the dividers between the buttons to meet. If the header has a border, this is drawn
+    // on top of it, so there aren't two lines.
+    " .challenge-header::after" ->
+      s"""content: "";
+        |position: absolute;
+        |left: 0;
+        |bottom: -1px;
+        |width: var(--challenge-header-line-width, $challengeNavWidth);
+        |border-bottom: $challengeDivider;""".stripMargin,
     " .challenge-header .home-link" ->
-      """width: 60px;
-        |border-right: 2px solid white;
+      s"""width: 60px;
+        |border-right: $challengeDivider;
         |float: left;
         |margin-right: 25px;
         |line-height: 50px;
-        |color: white;
+        |color: inherit;
         |font-size: 26px;
         |text-align: center;""".stripMargin,
     " .challenge-header .home-icon::before" -> """content: "⌂";""",
     " .challenge-header .scaling-toggle" ->
-      """float: left;
+      s"""float: left;
         |width: 60px;
         |height: 50px;
         |margin: 0 25px 0 0;
         |padding: 0;
         |border: none;
-        |border-right: 2px solid white;
+        |border-right: $challengeDivider;
         |background: transparent;
         |color: inherit;
         |font-size: 26px;
@@ -67,35 +87,36 @@ object Challenge {
     " .challenge-header .scaling-toggle:hover::before" -> iconHover,
     " .stage-progress .stage-link:hover .stage-icon" -> iconHover,
     " .challenge-header .scaling-toggle:focus:not(:focus-visible)" -> "outline: none;",
-    " .challenge-header .scaling-toggle:focus-visible" -> "outline: 2px solid white; outline-offset: -5px;",
+    " .challenge-header .scaling-toggle:focus-visible" -> "outline: 2px solid currentColor; outline-offset: -5px;",
     " .challenge-header .scaling-toggle::before" -> """content: "⛶";""",
     " .challenge-header .challenge-name" ->
-      // Lines up with the text in a textColumn
+      // Lines up with the text in a textColumn. It is an h1, so its font and colour come from the site's headings.
       s"""position: absolute;
         |left: var(--challenge-title-left, calc($challengeNavWidth + 50px));
         |right: 10px;
+        |margin: 0;
         |overflow: hidden;
         |white-space: nowrap;
         |text-overflow: ellipsis;
         |font-size: 26px;
         |line-height: $challengeHeaderHeight;""".stripMargin,
-    " .challenge" -> "grid-area: stage; background: white;",
+    " .challenge" -> "grid-area: stage; background: var(--challenge-stage-background, white);",
     " .countdown-box" ->
-      s"""border-bottom: 1px solid lightgrey;
+      s"""border-bottom: $challengeNavBorder;
        |grid-area: top-right;
+       |color: $challengeHeaderColour;
        |background: $challengeHeaderBackground;""".stripMargin,
     " .challenge-nav" ->
-      """grid-area: nav;
+      s"""grid-area: nav;
         |display: flex;
         |flex-direction: column;
-        |border-right: 1px solid lightgrey;
-        |background: white;""".stripMargin,
+        |border-right: $challengeNavBorder;
+        |background: $challengeNavBackground;""".stripMargin,
     " .stage-progress " -> "overflow-y: auto;",
-    " .stage-progress .progress-level" -> "padding: 10px; border-bottom: 1px solid lightgray;",
-    " .stage-progress .progress-level.level-active" -> "color: white; background-color: #7d5177;",
-    " .stage-progress .progress-level.level-active a" -> "color: white;",
+    " .stage-progress .progress-level" -> s"padding: 10px; border-bottom: $challengeDivider;",
+    " .stage-progress .progress-level.level-active" ->
+      s"padding-right: 7px; border-right: 3px solid $challengeAccent; background: $challengeActiveBackground;",
     " .stage-progress .stage-links" -> "display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px;",
-    " .stage-progress .progress-level .stage-link" -> "font-size: 14px; line-height: 1; text-decoration: none;",
     // The built-in shapes are drawn in CSS, in the link's colour, because the size and position of characters such as
     // ● and ▶ varies between fonts. To use a character instead, set its `content`, `background: none`, and `clip-path: none`
     " .stage-progress .stage-icon::before" ->
@@ -110,8 +131,10 @@ object Challenge {
     " .stage-progress .stage-icon.default-stage::before" -> "clip-path: circle(43%);",
     // An equilateral triangle, with equal space to its left and right
     " .stage-progress .stage-icon.video-stage::before" -> "clip-path: polygon(11% 5%, 89% 50%, 11% 95%);",
-    " .stage-progress .progress-level.level-active a.stage-link.stage-active" -> "color: cadetblue;",
-    " .stage-progress .progress-level a" -> "color: inherit;",
+    " .stage-progress .progress-level.level-active a.stage-link.stage-active" ->
+      // Darker than the accent, as a small orange icon is hard to see on a light background
+      "color: var(--challenge-stage-active-color, #d97000);",
+    " .stage-progress .progress-level .stage-link" -> "font-size: 14px; line-height: 1; text-decoration: none; color: inherit;",
     " .page-controls" -> "flex: none; padding: 10px;"
   ).register()
 
@@ -154,6 +177,7 @@ object Challenge {
         |--challenge-nav-height: auto;
         |--challenge-controls-order: -1;
         |--challenge-title-left: 85px;
+        |--challenge-header-line-width: 100%;
         |--challenge-gutter: 20px;
         |--challenge-split: minmax(0, 1fr);""".stripMargin
   ).register()
@@ -284,7 +308,7 @@ object Challenge {
     <.div(
       <.a(^.cls := "home-link", ^.href := homePath(c), ^.attr("aria-label") := "Home", homeIcon),
       scalingToggle(c),
-      <.span(^.cls := "challenge-name", c.levels(c.level).name)
+      <.h1(^.cls := "challenge-name", c.levels(c.level).name)
     )
   }
 
@@ -455,6 +479,8 @@ class Challenge(val levels: Seq[Challenge.Level],
 /**
   * Plays a challenge within a Site. As with decks, the level and stage are properties it can morph, so when the route
   * changes to another stage, the same Challenge is kept and only shows a different stage.
+  *
+  * It has the site's theme and content styles, so that it matches the site's pages.
   */
 case class DoctacularChallengePlayer(
   site:Site, name:String, levels:Seq[Challenge.Level], sizing:Challenge.Sizing = Challenge.Sizing.Fixed()
@@ -477,6 +503,6 @@ case class DoctacularChallengePlayer(
     val (level, stage) = prop
     challenge.level = level
     challenge.stage = stage
-    <.div(challenge)
+    <.div(^.cls := s"${site.pageLayout.themeStyle.className} ${site.pageLayout.contentStyle.className}", challenge)
   }
 }

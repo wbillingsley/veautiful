@@ -75,6 +75,28 @@ Most code needs no changes. Check these if they apply to you:
     navigation.
   - text that says the navigation is on the right.
 
+- **Challenges now take their colours and fonts from the site.** They used to have a dark grey header, a white
+  navigation panel, and a purple current level, whatever the site looked like. To make them match a site:
+
+  - Search for `leftSideBarStyle.addRules` and `sideBarToggleStyle.addRules`. If they set a `background` or `border`,
+    set these on the new `themeStyle` instead, which pages and challenges share. (The old rules still work, but only
+    affect pages.)
+
+    ```scala
+    // before
+    site.pageLayout.leftSideBarStyle.addRules("background: aliceblue; border: none;")
+    site.pageLayout.sideBarToggleStyle.addRules("background: aliceblue; border: none;")
+
+    // after
+    site.pageLayout.themeStyle.addRules("--site-nav-background: aliceblue; --site-nav-border: none;")
+    ```
+
+    There are also `--site-nav-active-background` and `--site-nav-accent`, for the current page or level.
+  - Rules added to `site.pageLayout.contentStyle` now apply to challenges as well as pages. Check that they suit the
+    challenges' stages, particularly margins on headings.
+  - Colours can be changed just for challenges, using the `--challenge-...` variables. These are listed under "Matching
+    your site" on the Challenges page of the docs, with an example that restores a dark header.
+
 - **The HTML and CSS of challenges has changed.** Search the site's stylesheets, and any calls to
   `Challenge.defaultTheme.addRules`, for these classes:
 
@@ -85,6 +107,7 @@ Most code needs no changes. Check these if they apply to you:
   | `.countdown-box`                    | Only as wide as its content (it was 320px). If its content needs a width, set one. |
   | `.stage-link`                       | `font-size` no longer sizes the icon. Set `width` and `height` on `.stage-icon::before`. `color` still works. |
   | `.video-stage`, `.default-stage`    | Now empty elements that also have the class `.stage-icon`. The icon is a shape drawn by `::before`. |
+  | `.challenge-name`                   | Now an `h1` instead of a `span`, so the site's heading styles apply to it.  |
   | `.home-icon`                        | Now an empty element. The icon is the `content` of `::before`.              |
 
 - **Custom challenge headers don't get the button to exit full screen automatically.** Search for `new Challenge(`. If the

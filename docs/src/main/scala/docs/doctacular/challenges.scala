@@ -103,6 +103,37 @@ val challenges = <.div(
       |The challenge isn't built until the user first visits it, and is then kept. It's best to define it using `def` (or `lazy val`), as above.
       |Scala builds all the `val`s in an object together, so if it were a `val`, using anything else in the same object would build it too.
       |
+      |### Matching your site
+      |
+      |Challenges take their colours and fonts from the site. These settings affect both pages and challenges:
+      |
+      |```scala
+      |// Colours for the sidebar, and for a challenge's navigation and header
+      |site.pageLayout.themeStyle.addRules("--site-nav-background: aliceblue; --site-nav-border: none;")
+      |
+      |// Headings and other content, including a challenge's title
+      |site.pageLayout.contentStyle.addRules(" h1" -> "font-family: 'Times New Roman', serif; color: #004479;")
+      |```
+      |
+      |To make challenges different from the rest of the site, set any of these variables:
+      |
+      |```scala
+      |Challenge.defaultTheme.addRules(
+      |  "--challenge-header-background: #444;" +
+      |  "--challenge-header-color: white;" +
+      |  "--challenge-nav-background: white;" +
+      |  "--challenge-nav-border: 1px solid lightgrey;" +
+      |  "--challenge-active-background: #eee;" +
+      |  "--challenge-accent: purple;" +
+      |  "--challenge-stage-active-color: purple;" +
+      |  "--challenge-stage-background: white;" +
+      |  "--challenge-divider: 1px solid lightgrey;"
+      |)
+      |
+      |// The title is an h1, so its colour comes from the site's headings unless you change it here
+      |Challenge.defaultTheme.addRules(" .challenge-header .challenge-name" -> "color: white; font-family: sans-serif;")
+      |```
+      |
       |### Changing the icons
       |
       |The icons are set in the CSS, as Unicode characters or simple shapes, so sites don't need to download an icon font. To change one, add a rule to

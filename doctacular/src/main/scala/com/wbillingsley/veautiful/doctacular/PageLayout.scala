@@ -7,6 +7,22 @@ class PageLayout(site:Site) {
 
   given styleSet:StyleSuite = StyleSuite()
 
+  /**
+    * Colours shared by the site's pages and its challenges, as CSS variables. To change them, use `addRules`, e.g.
+    * `site.pageLayout.themeStyle.addRules("--site-nav-background: aliceblue;")`
+    *
+    *  - `--site-nav-background`, the background of the sidebar (and a challenge's navigation and header)
+    *  - `--site-nav-border`, the border between the sidebar and the content
+    *  - `--site-nav-active-background`, the background of the current page (or level) in the sidebar
+    *  - `--site-nav-accent`, the colour of the bar marking the current page (or level) in the sidebar
+    */
+  val themeStyle = Styling(
+    """--site-nav-background: #f9f9ff;
+      |--site-nav-border: 1px solid rgba(0,0,0,0.7);
+      |--site-nav-active-background: #ffffff80;
+      |--site-nav-accent: orange;
+      |""".stripMargin).register()
+
   val leftSideBarAndContentStyle = Styling(
     """display: grid;
       |grid-template-columns: 300px auto;
@@ -17,8 +33,8 @@ class PageLayout(site:Site) {
   ).register()
 
   val leftSideBarStyle = Styling(
-    """border-right: 1px solid rgba(0,0,0,0.7);
-      |background: #f9f9ff;
+    """border-right: var(--site-nav-border);
+      |background: var(--site-nav-background);
       |position: sticky;
       |top: 0;
       |height: 100vh;
@@ -81,20 +97,20 @@ class PageLayout(site:Site) {
       """margin: 5px 0 0 0;
         |""".stripMargin).modifiedBy(
       ".active" ->
-        """border-right: 3px solid orange;
-          |background: #ffffff80;
+        """border-right: 3px solid var(--site-nav-accent);
+          |background: var(--site-nav-active-background);
           |""".stripMargin
     ).register()
   )
 
   val sideBarToggleStyle = Styling(
     """border-radius: 3px;
-      |border: 1px solid rgba(0,0,0,0.7);
+      |border: var(--site-nav-border);
       |border-left: none;
       |position: sticky;
       |top: 0;
       |margin-left: -2px;
-      |background: #f9f9ff;
+      |background: var(--site-nav-background);
       |""".stripMargin).modifiedBy(
     ":hover" -> "filter: brightness(85%);"
   ).register()
@@ -127,7 +143,7 @@ class PageLayout(site:Site) {
     override def render = {
       val (name, l, r) = prop
 
-      <.div(^.cls := (if open then leftSideBarAndContentStyle.className else s"${leftSideBarAndContentStyle.className} closed"),
+      <.div(^.cls := s"${themeStyle.className} ${leftSideBarAndContentStyle.className} ${if open then "" else "closed"}",
         <.aside(^.cls := (if open then leftSideBarStyle.className else s"${leftSideBarStyle.className} closed"),
           l(),
         ),
