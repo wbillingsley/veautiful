@@ -31,7 +31,7 @@ object ChallengeExample {
           |
           |Challenges are a widget designed originally for hour-of-code style outreach experiences.
           |
-          |The page displays like a slide deck, however there is a progress bar down the right hand side that is
+          |The page displays like a slide deck, however there is a progress bar down the left hand side that is
           |divided into levels.
           |
           |Each level is is own deck - if you click next and previous between stateful stages within a level (e.g.
@@ -60,5 +60,45 @@ object ChallengeExample {
           |""".stripMargin)
     ))
   )
+
+  private val filler =
+    """In a responsive challenge, text stays at its normal size and wraps to fit the window. If there is more of it than
+      |will fit, the page scrolls, while the title and the list of levels stay where they are.
+      |""".stripMargin
+
+  def responsiveLevels = Seq(
+    Challenge.Level("Reading")(Seq(
+      MarkdownStage(
+        s"""## Responsive challenges
+          |
+          |This challenge was added using `Challenge.Sizing.Responsive`. Try making the window narrower, or zooming in.
+          |
+          |${(1 to 20).map(i => s"$i. $filler").mkString("\n")}
+          |""".stripMargin),
+      MarkdownStage(
+        """## A short stage
+          |
+          |This stage is short, so it doesn't need to scroll.
+          |""".stripMargin)
+    )),
+    Challenge.Level("Two columns")(Seq(
+      SplitStage(
+        """## On the left
+          |
+          |`Challenge.split` puts content side by side.
+          |""".stripMargin,
+        """## On the right
+          |
+          |In a narrow window, this goes underneath instead.
+          |""".stripMargin)
+    ))
+  )
+
+  class SplitStage(left:String, right:String) extends Challenge.Stage:
+    val kind = "text"
+    override def render = <.div(
+      Challenge.split(Challenge.textColumn(Common.markdown(left)))(Challenge.textColumn(Common.markdown(right)))
+    )
+    override def completion: Challenge.Completion = Challenge.Open
 
 }

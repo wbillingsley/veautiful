@@ -92,7 +92,8 @@ object Main {
         "Diffusion" -> site.addPage("diffusion-experiment", Diffusion.SimulationView),
         "Scatter" -> site.addPage("scatter", ScatterExample.page),
         "Slides: Tutorial" -> site.addDeck("doctacular-tutorial-deck", doctacular.tutorialDeck),
-        "Challenges" -> site.addChallenge("challenges", ChallengeExample.levels)
+        "Challenges" -> site.addChallenge("challenges", ChallengeExample.levels),
+        "Challenges (responsive)" -> site.addChallenge("challenges-responsive", ChallengeExample.responsiveLevels, Challenge.Sizing.Responsive)
       )
     )
     

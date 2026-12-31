@@ -16,7 +16,27 @@ val challenges = <.div(
       |* [Turtle Graphics from Thinking About Programming](https://theintelligentbook.com/thinkingaboutprogramming/#/challenges/turtleGraphics/0/0)
       |* [Git locally from Supercollaborative](https://theintelligentbook.com/supercollaborative/#/challenges/gitLocalTutorial/0/0)
       |
-      |Like slide decks, they scale themselves to the screen so that you can lay out your tutorial as if you were working with a fixed resolution.
+      |### Fixed or responsive
+      |
+      |By default, a challenge has fixed dimensions (1920 x 1080). Like a slide deck, it is scaled to fit the window. You can lay out an activity
+      |knowing exactly how much space there is, and nothing will go off the screen on a different monitor.
+      |
+      |The dimensions are for the whole challenge. The navigation takes 240px on the left and the header takes 50px at the top, so by default each
+      |stage has 1680 x 1030 to work with. (If there is something in the top right box, that only takes space from the header.)
+      |
+      |For books and other reading, you might prefer a responsive challenge. Text stays at its normal size and wraps to fit the window. If a
+      |stage is long, the page scrolls, while the title and navigation stay in place. In a narrow window, the levels go below the content.
+      |
+      |```scala
+      |site.addChallenge("my-activity", myActivity)
+      |site.addChallenge("my-activity", myActivity, Challenge.Sizing.Fixed(1280, 720))
+      |site.addChallenge("my-book", myBook, Challenge.Sizing.Responsive)
+      |```
+      |
+      |Scaling to the window cancels out the browser's zoom, so the header of a fixed challenge includes a button (⛶) to exit full screen, which
+      |turns the scaling off. The challenge is then an ordinary page that can be zoomed and scrolled. The choice is kept as the user moves between
+      |stages. If you write your own header, include `Challenge.scalingToggle(c)` in it. Responsive challenges don't need the button, as the
+      |browser's zoom already works.
       |
       |### Levels
       |
@@ -82,6 +102,28 @@ val challenges = <.div(
       |
       |The challenge isn't built until the user first visits it, and is then kept. It's best to define it using `def` (or `lazy val`), as above.
       |Scala builds all the `val`s in an object together, so if it were a `val`, using anything else in the same object would build it too.
+      |
+      |### Changing the icons
+      |
+      |The icons are set in the CSS, as Unicode characters or simple shapes, so sites don't need to download an icon font. To change one, add a rule to
+      |`Challenge.defaultTheme`, using the same selector as the original:
+      |
+      |```scala
+      |Challenge.defaultTheme.addRules(
+      |  // The full screen button. It also has the class `scaled` or `unscaled`, if you want a different icon for each
+      |  " .challenge-header .scaling-toggle::before" -> "content: '⤢';",
+      |
+      |  // Video stages
+      |  " .stage-progress .stage-icon.video-stage::before" -> "content: '►'; background: none; clip-path: none;",
+      |
+      |  // Your own kinds of stage. If a stage's `kind` is "exercise", its icon has the class `exercise-stage`
+      |  " .stage-progress .stage-icon.default-stage.exercise-stage::before" -> "content: '✎'; background: none; clip-path: none;"
+      |)
+      |```
+      |
+      |The home icon is `" .challenge-header .home-icon::before"`. The circle and triangle for stages are shapes drawn in the CSS, so that they
+      |are the same size in every font. That is why the rules above turn off the `background` and `clip-path` to show a character instead. Icons are
+      |drawn in the link's text colour, so to change it, set `color` on `.stage-link`.
       |
       |### What shows in the DOM
       |

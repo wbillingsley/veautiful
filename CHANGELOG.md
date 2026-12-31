@@ -64,8 +64,36 @@ Most code needs no changes. Check these if they apply to you:
   kept. Nothing needs changing unless the site relied on their side effects at startup. To benefit, define content with
   `def` or `lazy val`: a `val` is built as soon as anything else in the same object is used.
 
+- **A challenge's navigation is on the left, and narrower: 240px instead of 320px.** The whole challenge is still
+  1920 x 1080 and the header is still 50px high, but a stage is now 1680 x 1030 instead of 1600 x 1030. In a site that has
+  challenges, search its stages for:
+
+  - widths that assume 1600px (e.g. `1600`, or `800` for half). These won't be cut off, but will leave an 80px gap on the
+    right. Prefer `100%`, or change them to suit 1680px. To keep a stage at exactly 1600px, use
+    `Challenge.Sizing.Fixed(1840, 1080)`, which leaves thin bars at the sides of a 16:9 screen.
+  - content placed relative to the window or the whole challenge, rather than its stage, which may now be under the
+    navigation.
+  - text that says the navigation is on the right.
+
+- **The HTML and CSS of challenges has changed.** Search the site's stylesheets, and any calls to
+  `Challenge.defaultTheme.addRules`, for these classes:
+
+  | Class                               | What changed                                                               |
+  |-------------------------------------|----------------------------------------------------------------------------|
+  | `.challenge-wrapper`                | Its grid uses named areas: `header`, `top-right`, `nav`, and `stage`. Remove rules that place its children by row or column number. |
+  | `.stage-progress`, `.page-controls` | Now inside a new `.challenge-nav`, not directly inside `.challenge-wrapper`. |
+  | `.countdown-box`                    | Only as wide as its content (it was 320px). If its content needs a width, set one. |
+  | `.stage-link`                       | `font-size` no longer sizes the icon. Set `width` and `height` on `.stage-icon::before`. `color` still works. |
+  | `.video-stage`, `.default-stage`    | Now empty elements that also have the class `.stage-icon`. The icon is a shape drawn by `::before`. |
+  | `.home-icon`                        | Now an empty element. The icon is the `content` of `::before`.              |
+
+- **Custom challenge headers don't get the button to exit full screen automatically.** Search for `new Challenge(`. If the
+  site passes its own `header` and the challenge is a fixed size, include `Challenge.scalingToggle(c)` near the top left.
+
 - **If the site creates a `Challenge` for each route itself**, rather than using `site.addChallenge`, moving between stages
   re-creates them, so videos lose their place. Use `site.addChallenge`, or keep one `Challenge` and call `show` on it.
+
+- **Long pieces of reading may be better as responsive challenges.** This is optional: see `Challenge.Sizing` below.
 
 ### Fixed
 
@@ -83,6 +111,7 @@ Most code needs no changes. Check these if they apply to you:
   built when it is first visited, and then kept.
 - Moving between stages of a challenge in a `Site` re-created all the stages in the level, so videos reloaded and
   lost their place. They are now only re-created when moving between levels.
+- A long list of stages in a challenge's level now wraps onto more lines.
 - Removed debug output from `DynamicElement` and `ScaleToFit`.
 
 ### Added
@@ -94,6 +123,12 @@ Most code needs no changes. Check these if they apply to you:
 - `Reconciler.updateChild`, for writing your own reconciler from `DefaultReconciler`'s `diffs` and `processDiffs`.
 - `PushVariable.refresh()`.
 - `DElement.attributeValue` and `DElement.propertyValue`.
+- `Challenge.Sizing`. Challenges can be responsive, which suits books and reading:
+  `site.addChallenge(name, levels, Challenge.Sizing.Responsive)`. The default is still to scale fixed dimensions to the
+  window, which can now be set, e.g. `Challenge.Sizing.Fixed(1280, 720)`.
+- A button in the default header of fixed-size challenges to exit full screen. This turns off scaling to the window, so
+  that users can zoom in with the browser. `Challenge.scalingToggle(c)` adds it to a custom header.
+- The icons in challenges are set in the CSS, so sites can change them with `Challenge.defaultTheme.addRules`.
 
 ### Docs
 

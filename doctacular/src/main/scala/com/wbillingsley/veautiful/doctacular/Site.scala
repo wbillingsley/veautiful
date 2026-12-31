@@ -72,7 +72,8 @@ class Site() {
     PageRoute(name)
   }
 
-  given ListPathPlayer[Seq[Challenge.Level]] with
+  /** Plays challenges, at a particular sizing */
+  class ChallengePlayer(sizing:Challenge.Sizing) extends ListPathPlayer[Seq[Challenge.Level]] {
     def kind = "challenges"
 
     def defaultSubpath = List("0", "0")
@@ -84,10 +85,13 @@ class Site() {
           case l :: Nil => (l.toInt, 0)
           case l :: s :: _ => (l.toInt, s.toInt)
         }
-        DoctacularChallengePlayer(Site.this, name, levels)(level, stage)
+        DoctacularChallengePlayer(Site.this, name, levels, sizing)(level, stage)
       }
 
     }
+  }
+
+  given ListPathPlayer[Seq[Challenge.Level]] = ChallengePlayer(Challenge.Sizing.Fixed())
 
   // Built-in support for VSlides
   given DeckPlayer[VSlides] with 
@@ -114,8 +118,15 @@ class Site() {
     VideoRoute(name)
   }
 
-  def addChallenge(name:String, content: => Seq[Challenge.Level]):ListPathRoute = {
-    addOther(name, content)
+  /**
+    * Adds a challenge.
+    *
+    * @param sizing whether it has fixed dimensions that are scaled to the window (the default), or is responsive
+    */
+  def addChallenge(
+    name:String, content: => Seq[Challenge.Level], sizing:Challenge.Sizing = Challenge.Sizing.Fixed()
+  ):ListPathRoute = {
+    addOther(name, content)(using ChallengePlayer(sizing))
   }
 
   def addOtherResource(name:String, customResource:ListPathResource):ListPathRoute = {

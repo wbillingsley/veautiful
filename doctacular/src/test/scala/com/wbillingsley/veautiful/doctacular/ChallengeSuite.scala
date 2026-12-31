@@ -32,4 +32,12 @@ class ChallengeSuite extends munit.FunSuite {
     assertNotEquals(player, DoctacularChallengePlayer(site, "test", levels.take(1))(0, 0))
   }
 
+  test("The full screen button is only for challenges with a fixed size") {
+    def challenge(sizing:Challenge.Sizing) = Challenge(levels, _ => "", (_, _) => "", (_, _, _) => "", sizing = sizing)
+
+    assert(challenge(Challenge.Sizing.Fixed()).isScaledToWindow)
+    assert(Challenge.scalingToggle(challenge(Challenge.Sizing.Fixed())).nonEmpty)
+    assert(Challenge.scalingToggle(challenge(Challenge.Sizing.Responsive)).isEmpty)
+  }
+
 }
