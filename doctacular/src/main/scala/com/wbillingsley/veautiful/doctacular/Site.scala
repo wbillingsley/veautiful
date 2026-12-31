@@ -72,28 +72,26 @@ class Site() {
     PageRoute(name)
   }
 
-  given ListPathPlayer[Seq[Challenge.Level]] with
+  /** Plays challenges, at a particular sizing */
+  class ChallengePlayer(sizing:Challenge.Sizing) extends ListPathPlayer[Seq[Challenge.Level]] {
+    def kind = "challenges"
+
+    def defaultSubpath = List("0", "0")
+
     extension (levels:Seq[Challenge.Level]) {
-      def kind = "challenges"
-
-      def defaultSubpath = List("0", "0")
-
-      def view(name:String, subpath:List[String]) = {
-        val c = Challenge(
-          levels = levels,
-          homePath = (_:Challenge) => router.path(HomeRoute),
-          levelPath = (c:Challenge, l:Int) => router.path(ListPathRoute("challenges", name, List(l.toString))),
-          stagePath = (c:Challenge, l:Int, s:Int) => router.path(ListPathRoute("challenges", name, List(l.toString, s.toString))),
-        )
-
-        subpath match {
-          case Nil => c.show(0, 0)
-          case l :: Nil => c.show(l.toInt, 0)
-          case l :: s :: _ => c.show(l.toInt, s.toInt)
+      def view(name:String, subpath:List[String]):VDomContent = {
+        val (level, stage) = subpath match {
+          case Nil => (0, 0)
+          case l :: Nil => (l.toInt, 0)
+          case l :: s :: _ => (l.toInt, s.toInt)
         }
+        DoctacularChallengePlayer(Site.this, name, levels, sizing)(level, stage)
       }
 
     }
+  }
+
+  given ListPathPlayer[Seq[Challenge.Level]] = ChallengePlayer(Challenge.Sizing.Fixed())
 
   // Built-in support for VSlides
   given DeckPlayer[VSlides] with 
@@ -120,8 +118,15 @@ class Site() {
     VideoRoute(name)
   }
 
-  def addChallenge(name:String, content: => Seq[Challenge.Level]):ListPathRoute = {
-    addOther(name, content)
+  /**
+    * Adds a challenge.
+    *
+    * @param sizing whether it has fixed dimensions that are scaled to the window (the default), or is responsive
+    */
+  def addChallenge(
+    name:String, content: => Seq[Challenge.Level], sizing:Challenge.Sizing = Challenge.Sizing.Fixed()
+  ):ListPathRoute = {
+    addOther(name, content)(using ChallengePlayer(sizing))
   }
 
   def addOtherResource(name:String, customResource:ListPathResource):ListPathRoute = {
@@ -133,7 +138,7 @@ class Site() {
     addOtherResource(name, PlayableListPathResource(content))
   }
 
-  def addVideo[T : VideoPlayer](name: String, video:T):VideoRoute = {
+  def addVideo[T : VideoPlayer](name: String, video: => T):VideoRoute = {
     addVideoResource(name, PlayableVideo(video))
   }
   

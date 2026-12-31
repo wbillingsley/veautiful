@@ -16,18 +16,39 @@ val challenges = <.div(
       |* [Turtle Graphics from Thinking About Programming](https://theintelligentbook.com/thinkingaboutprogramming/#/challenges/turtleGraphics/0/0)
       |* [Git locally from Supercollaborative](https://theintelligentbook.com/supercollaborative/#/challenges/gitLocalTutorial/0/0)
       |
-      |Like slide decks, they scale themselves to the screen so that you can lay out your tutorial as if you were working with a fixed resolution.
+      |### Fixed or responsive
+      |
+      |By default, a challenge has fixed dimensions (1920 x 1080). Like a slide deck, it is scaled to fit the window. You can lay out an activity
+      |knowing exactly how much space there is, and nothing will go off the screen on a different monitor.
+      |
+      |The dimensions are for the whole challenge. The navigation takes 240px on the left and the header takes 50px at the top, so by default each
+      |stage has 1680 x 1030 to work with. (If there is something in the top right box, that only takes space from the header.)
+      |
+      |For books and other reading, you might prefer a responsive challenge. Text stays at its normal size and wraps to fit the window. If a
+      |stage is long, the page scrolls, while the title and navigation stay in place. In a narrow window, the levels go below the content.
+      |
+      |```scala
+      |site.addChallenge("my-activity", myActivity)
+      |site.addChallenge("my-activity", myActivity, Challenge.Sizing.Fixed(1280, 720))
+      |site.addChallenge("my-book", myBook, Challenge.Sizing.Responsive)
+      |```
+      |
+      |Scaling to the window cancels out the browser's zoom, so the header of a fixed challenge includes a button (⛶) to exit full screen, which
+      |turns the scaling off. The challenge is then an ordinary page that can be zoomed and scrolled. The choice is kept as the user moves between
+      |stages. If you write your own header, include `Challenge.scalingToggle(c)` in it. Responsive challenges don't need the button, as the
+      |browser's zoom already works.
       |
       |### Levels
       |
       |Challenges are divided into levels, that are then divided into stages. This is the internal definition of the Level class:
       |
       |```scala
-      |/** A Level has a name and a sequences of Stages */
-      |case class Level(name:String, stages:Seq[Stage])
+      |/** A Level has a name and a sequence of Stages */
+      |case class Level(name:String)(val stages:Seq[Stage])
       |```
       |
-      |As you can see, a Level is simply a named sequence of stages.
+      |As you can see, a Level is simply a named sequence of stages. Levels are equal if they have the same name, so it doesn't matter
+      |whether you define your challenge in a `val` or a `def`: its stages are kept as the user moves around within a level.
       |
       |### Stages
       |
@@ -55,12 +76,12 @@ val challenges = <.div(
       |
       |```scala
       |def myChallenge = Seq(
-      |  Level("Intro", Seq(
+      |  Level("Intro")(Seq(
       |    YouTubeStage(someVideo),
       |    MarkdownStage(someContent),
       |    ExerciseStage(someExercise)
       |  )),
-      |  Level("Summary", Seq(
+      |  Level("Summary")(Seq(
       |    MarkdownStage(someContent),
       |    ExerciseStage(someExercise)
       |  ))
@@ -78,6 +99,62 @@ val challenges = <.div(
       |  "My challenge" -> site.addChallenge("my-challenge", myChallenge)
       |)
       |```
+      |
+      |The challenge isn't built until the user first visits it, and is then kept. It's best to define it using `def` (or `lazy val`), as above.
+      |Scala builds all the `val`s in an object together, so if it were a `val`, using anything else in the same object would build it too.
+      |
+      |### Matching your site
+      |
+      |Challenges take their colours and fonts from the site. These settings affect both pages and challenges:
+      |
+      |```scala
+      |// Colours for the sidebar, and for a challenge's navigation and header
+      |site.pageLayout.themeStyle.addRules("--site-nav-background: aliceblue; --site-nav-border: none;")
+      |
+      |// Headings and other content, including a challenge's title
+      |site.pageLayout.contentStyle.addRules(" h1" -> "font-family: 'Times New Roman', serif; color: #004479;")
+      |```
+      |
+      |To make challenges different from the rest of the site, set any of these variables:
+      |
+      |```scala
+      |Challenge.defaultTheme.addRules(
+      |  "--challenge-header-background: #444;" +
+      |  "--challenge-header-color: white;" +
+      |  "--challenge-nav-background: white;" +
+      |  "--challenge-nav-border: 1px solid lightgrey;" +
+      |  "--challenge-active-background: #eee;" +
+      |  "--challenge-accent: purple;" +
+      |  "--challenge-stage-active-color: purple;" +
+      |  "--challenge-stage-background: white;" +
+      |  "--challenge-divider: 1px solid lightgrey;"
+      |)
+      |
+      |// The title is an h1, so its colour comes from the site's headings unless you change it here
+      |Challenge.defaultTheme.addRules(" .challenge-header .challenge-name" -> "color: white; font-family: sans-serif;")
+      |```
+      |
+      |### Changing the icons
+      |
+      |The icons are set in the CSS, as Unicode characters or simple shapes, so sites don't need to download an icon font. To change one, add a rule to
+      |`Challenge.defaultTheme`, using the same selector as the original:
+      |
+      |```scala
+      |Challenge.defaultTheme.addRules(
+      |  // The full screen button. It also has the class `scaled` or `unscaled`, if you want a different icon for each
+      |  " .challenge-header .scaling-toggle::before" -> "content: '⤢';",
+      |
+      |  // Video stages
+      |  " .stage-progress .stage-icon.video-stage::before" -> "content: '►'; background: none; clip-path: none;",
+      |
+      |  // Your own kinds of stage. If a stage's `kind` is "exercise", its icon has the class `exercise-stage`
+      |  " .stage-progress .stage-icon.default-stage.exercise-stage::before" -> "content: '✎'; background: none; clip-path: none;"
+      |)
+      |```
+      |
+      |The home icon is `" .challenge-header .home-icon::before"`. The circle and triangle for stages are shapes drawn in the CSS, so that they
+      |are the same size in every font. That is why the rules above turn off the `background` and `clip-path` to show a character instead. Icons are
+      |drawn in the link's text colour, so to change it, set `color` on `.stage-link`.
       |
       |### What shows in the DOM
       |

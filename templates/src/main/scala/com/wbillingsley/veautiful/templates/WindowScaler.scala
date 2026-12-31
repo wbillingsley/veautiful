@@ -68,6 +68,18 @@ case class WindowScaler(width: Int, height: Int)(content:VDomNode, scaleToWindow
     rerender()
   }
 
+  override def updateProp(p:(VDomNode, Boolean)): Unit = {
+    val (_, wasScaled) = prop
+    val (_, isScaled) = p
+    super.updateProp(p)
+
+    // While unscaled, there may have been scrollbars taking up some of the space, so measure again without them
+    if (isScaled && !wasScaled) {
+      rescale()
+      rerender()
+    }
+  }
+
   override def afterAttach(): Unit = {
     super.afterAttach()
     dom.window.addEventListener("resize", rescaleEventListener)

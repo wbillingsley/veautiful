@@ -19,7 +19,12 @@ trait VideoPlayer[T]:
 /**
   * To allow us to (effecitvely) store the video alongside its given player, we also define a PlayableVideo class
   * that captures these.
+  *
+  * The video is not built until it is first shown, and is then kept. A site can contain a lot of content, and most visits
+  * only look at some of it.
   */
-class PlayableVideo[T : VideoPlayer](video:T) extends VideoResource {
-  def embeddedPlayer(width:Int, height:Int) = video.embeddedPlayer(width:Int, height:Int)
+class PlayableVideo[T : VideoPlayer](video: => T) extends VideoResource {
+  private lazy val loaded:T = video
+
+  def embeddedPlayer(width:Int, height:Int) = loaded.embeddedPlayer(width, height)
 }

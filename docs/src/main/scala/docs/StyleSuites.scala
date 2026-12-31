@@ -148,7 +148,7 @@ def styleSuites = <.div(
       |
       |Generally, I recommend using Stylings immutably.
       |However, some sites might want to modify a styling from a library slightly. 
-      |For instance, this docs site alters the color of the Doctacular sidebar to `aliceblue`.
+      |For instance, you might want to change the color of the Doctacular sidebar to `aliceblue`.
       |
       |`Styling` contains a method `addRules` that permits the caller to insert some extra CSS to that
       |styling. For example:

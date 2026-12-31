@@ -34,6 +34,90 @@ Most code needs no changes. Check these if they apply to you:
   Reads that depend on a dynamic value should be inside its `map` or the `yield` of a `for`; a plain expression
   in a dynamic element is evaluated once, when the element is described.
 
+#### Sites that use Doctacular
+
+- **`Challenge.Level` takes its stages in a second parameter list.** Search for `Level(`.
+
+  ```scala
+  Level("Intro", Seq(a, b))          // before
+  Level("Intro")(Seq(a, b))          // after
+
+  case Level(name, stages) => ...    // before
+  case l @ Level(name) => l.stages   // after
+  ```
+
+  Levels are now equal if they have the same name. Before, they were rarely equal, as stages are components.
+
+- **In a `ListPathPlayer`, `kind` and `defaultSubpath` are members of the player, not extension methods.** Search for
+  `ListPathPlayer`. If the site defines its own player, move those two out of the `extension` block. `view` stays in it.
+
+  ```scala
+  given ListPathPlayer[MyContent] with
+    def kind = "my-content"
+    def defaultSubpath = List("0")
+
+    extension (c:MyContent)
+      def view(name:String, subpath:List[String]) = ...
+  ```
+
+- **Decks, videos, challenges, and other content are built when first visited**, not when the site starts, and are then
+  kept. Nothing needs changing unless the site relied on their side effects at startup. To benefit, define content with
+  `def` or `lazy val`: a `val` is built as soon as anything else in the same object is used.
+
+- **A challenge's navigation is on the left, and narrower: 240px instead of 320px.** The whole challenge is still
+  1920 x 1080 and the header is still 50px high, but a stage is now 1680 x 1030 instead of 1600 x 1030. In a site that has
+  challenges, search its stages for:
+
+  - widths that assume 1600px (e.g. `1600`, or `800` for half). These won't be cut off, but will leave an 80px gap on the
+    right. Prefer `100%`, or change them to suit 1680px. To keep a stage at exactly 1600px, use
+    `Challenge.Sizing.Fixed(1840, 1080)`, which leaves thin bars at the sides of a 16:9 screen.
+  - content placed relative to the window or the whole challenge, rather than its stage, which may now be under the
+    navigation.
+  - text that says the navigation is on the right.
+
+- **Challenges now take their colours and fonts from the site.** They used to have a dark grey header, a white
+  navigation panel, and a purple current level, whatever the site looked like. To make them match a site:
+
+  - Search for `leftSideBarStyle.addRules` and `sideBarToggleStyle.addRules`. If they set a `background` or `border`,
+    set these on the new `themeStyle` instead, which pages and challenges share. (The old rules still work, but only
+    affect pages.)
+
+    ```scala
+    // before
+    site.pageLayout.leftSideBarStyle.addRules("background: aliceblue; border: none;")
+    site.pageLayout.sideBarToggleStyle.addRules("background: aliceblue; border: none;")
+
+    // after
+    site.pageLayout.themeStyle.addRules("--site-nav-background: aliceblue; --site-nav-border: none;")
+    ```
+
+    There are also `--site-nav-active-background` and `--site-nav-accent`, for the current page or level.
+  - Rules added to `site.pageLayout.contentStyle` now apply to challenges as well as pages. Check that they suit the
+    challenges' stages, particularly margins on headings.
+  - Colours can be changed just for challenges, using the `--challenge-...` variables. These are listed under "Matching
+    your site" on the Challenges page of the docs, with an example that restores a dark header.
+
+- **The HTML and CSS of challenges has changed.** Search the site's stylesheets, and any calls to
+  `Challenge.defaultTheme.addRules`, for these classes:
+
+  | Class                               | What changed                                                               |
+  |-------------------------------------|----------------------------------------------------------------------------|
+  | `.challenge-wrapper`                | Its grid uses named areas: `header`, `top-right`, `nav`, and `stage`. Remove rules that place its children by row or column number. |
+  | `.stage-progress`, `.page-controls` | Now inside a new `.challenge-nav`, not directly inside `.challenge-wrapper`. |
+  | `.countdown-box`                    | Only as wide as its content (it was 320px). If its content needs a width, set one. |
+  | `.stage-link`                       | `font-size` no longer sizes the icon. Set `width` and `height` on `.stage-icon::before`. `color` still works. |
+  | `.video-stage`, `.default-stage`    | Now empty elements that also have the class `.stage-icon`. The icon is a shape drawn by `::before`. |
+  | `.challenge-name`                   | Now an `h1` instead of a `span`, so the site's heading styles apply to it.  |
+  | `.home-icon`                        | Now an empty element. The icon is the `content` of `::before`.              |
+
+- **Custom challenge headers don't get the button to exit full screen automatically.** Search for `new Challenge(`. If the
+  site passes its own `header` and the challenge is a fixed size, include `Challenge.scalingToggle(c)` near the top left.
+
+- **If the site creates a `Challenge` for each route itself**, rather than using `site.addChallenge`, moving between stages
+  re-creates them, so videos lose their place. Use `site.addChallenge`, or keep one `Challenge` and call `show` on it.
+
+- **Long pieces of reading may be better as responsive challenges.** This is optional: see `Challenge.Sizing` below.
+
 ### Fixed
 
 - Dynamic elements duplicated their static children every time a dynamic value changed.
@@ -46,6 +130,11 @@ Most code needs no changes. Check these if they apply to you:
 - Detaching a dynamic element scheduled a pointless re-render.
 - `DynamicValue.flatMap` did not update when the inner value changed, and kept subscriptions to inner values it
   no longer used.
+- Decks, videos, challenges, and other content added to a `Site` were all built when the site started. Each is now
+  built when it is first visited, and then kept.
+- Moving between stages of a challenge in a `Site` re-created all the stages in the level, so videos reloaded and
+  lost their place. They are now only re-created when moving between levels.
+- A long list of stages in a challenge's level now wraps onto more lines.
 - Removed debug output from `DynamicElement` and `ScaleToFit`.
 
 ### Added
@@ -57,6 +146,12 @@ Most code needs no changes. Check these if they apply to you:
 - `Reconciler.updateChild`, for writing your own reconciler from `DefaultReconciler`'s `diffs` and `processDiffs`.
 - `PushVariable.refresh()`.
 - `DElement.attributeValue` and `DElement.propertyValue`.
+- `Challenge.Sizing`. Challenges can be responsive, which suits books and reading:
+  `site.addChallenge(name, levels, Challenge.Sizing.Responsive)`. The default is still to scale fixed dimensions to the
+  window, which can now be set, e.g. `Challenge.Sizing.Fixed(1280, 720)`.
+- A button in the default header of fixed-size challenges to exit full screen. This turns off scaling to the window, so
+  that users can zoom in with the browser. `Challenge.scalingToggle(c)` adds it to a custom header.
+- The icons in challenges are set in the CSS, so sites can change them with `Challenge.defaultTheme.addRules`.
 
 ### Docs
 

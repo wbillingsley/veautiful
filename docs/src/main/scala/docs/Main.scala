@@ -33,19 +33,10 @@ object Main {
     import site.given
     import doctacular.{*, given}
     
-    // To set the theme colours, we're rudely adding rules to the CSS that the Site's layout engine produces
-    site.pageLayout.leftSideBarStyle.addRules(
-      """
-        |background: aliceblue;
-        |border: none;
-        |""".stripMargin)
+    // Set the theme colours. These are used by the pages and by challenges.
+    site.pageLayout.themeStyle.addRules("--site-nav-background: aliceblue; --site-nav-border: none;")
 
-    site.pageLayout.sideBarToggleStyle.addRules(
-      """
-        |background: aliceblue;
-        |border: none;
-        |""".stripMargin)
-
+    // Styles for the content of pages and challenges
     site.pageLayout.contentStyle.addRules(
       " pre" -> "background: aliceblue; padding: 10px; border-radius: 10px;",
       " h1,h2,h3,h4" -> "font-family: 'Times New Roman', serif; color: #004479; font-style: italic; margin-top: 2rem;"
@@ -92,7 +83,8 @@ object Main {
         "Diffusion" -> site.addPage("diffusion-experiment", Diffusion.SimulationView),
         "Scatter" -> site.addPage("scatter", ScatterExample.page),
         "Slides: Tutorial" -> site.addDeck("doctacular-tutorial-deck", doctacular.tutorialDeck),
-        "Challenges" -> site.addChallenge("challenges", ChallengeExample.levels)
+        "Challenges" -> site.addChallenge("challenges", ChallengeExample.levels),
+        "Challenges (responsive)" -> site.addChallenge("challenges-responsive", ChallengeExample.responsiveLevels, Challenge.Sizing.Responsive)
       )
     )
     

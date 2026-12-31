@@ -33,11 +33,16 @@ trait DeckPlayer[T]:
 /**
   * To allow us to (effecitvely) store the video alongside its given player, we also define a PlayableVideo class
   * that captures these.
+  *
+  * The deck is not built until it is first shown, and is then kept. A site can contain a lot of content, and most visits
+  * only look at some of it.
   */
-class PlayableDeck[T : DeckPlayer](deck:T) extends DeckResource {
+class PlayableDeck[T : DeckPlayer](deck: => T) extends DeckResource {
+    private lazy val loaded:T = deck
+
     // We need to at least be able to put the deck on the screen
-    def defaultView(name:String) = deck.defaultView(name)
+    def defaultView(name:String) = loaded.defaultView(name)
 
     // Optionally, we might be able to directly play the deck full-screen
-    def fullScreenPlayer = deck.fullScreenPlayer
+    def fullScreenPlayer = loaded.fullScreenPlayer
 }
