@@ -52,23 +52,61 @@ val challenges = <.div(
       |
       |### Stages
       |
-      |Stages implement the `Stage` trait. These are `DHtmlComponent`s (i.e. [stateful components](${docs.site.router.path(docs.site.PageRoute("stateful-components"))})) that also publish two additional methods:
+      |Stages implement the `Stage` trait. These are `DHtmlComponent`s (i.e. [stateful components](${docs.site.router.path(docs.site.PageRoute("stateful-components"))})) that also have:
       |
       |* `kind:String`, which changes the icon that is shown for the stage
-      |* `completion:Completion`, which indicates how far through the stage the user has progressed. e.g. if they've completed it
+      |* `completion:Completion`, which is `Open`, `Incomplete`, or `Complete`. Completed stages have a tick as their icon
       |
       |Typically, a site will declare some set of stage classes. e.g.
       |
       |```scala
       |  class MarkdownStage(content:String) extends Challenge.Stage:
       |    val kind = "text"
-      |    var rendered = false
-      |    override def render = {
-      |      rendered = true
-      |      <.div(marked.div(content))
-      |    }
-      |    override def completion: Challenge.Completion = if rendered then Challenge.Open else Challenge.Incomplete
+      |    def completion = Challenge.Open
+      |    override def render = <.div(marked.div(content))
       |```
+      |
+      |If there's something for the user to do, `completion` needs to change when they've done it. In that case, return a `DynamicValue`, such as from
+      |a state variable. The challenge listens to it, so the tick appears in the navigation straight away:
+      |
+      |```scala
+      |  class ButtonStage extends Challenge.Stage:
+      |    val kind = "exercise"
+      |
+      |    private val progress = stateVariable[Challenge.Completion](Challenge.Incomplete)
+      |    def completion = progress.dynamic
+      |
+      |    override def render = <.div(
+      |      <.button("Click me", ^.onClick --> { progress.value = Challenge.Complete(mark = Some(1), medal = None) })
+      |    )
+      |```
+      |
+      |There are some exercises that do this in the [example challenge](#/challenges/challenges/1/1).
+      |
+      |#### Saving progress
+      |
+      |A state variable is forgotten when the page is reloaded. Where to keep the user's progress is up to your site, as the challenge only needs a
+      |`DynamicValue`. For example, this keeps whether a stage is complete in the browser's local storage:
+      |
+      |```scala
+      |  def savedCompletion(id:String)(onChange: => Unit) =
+      |    val done = Challenge.Complete(mark = Some(1), medal = None)
+      |    val initial = if dom.window.localStorage.getItem(id) == "complete" then done else Challenge.Incomplete
+      |
+      |    PushVariable[Challenge.Completion](initial) { c =>
+      |      dom.window.localStorage.setItem(id, if c == done then "complete" else "incomplete")
+      |      onChange
+      |    }
+      |```
+      |
+      |In the stage, it takes the place of the state variable. `requestUpdate()` re-renders the stage, as a state variable would:
+      |
+      |```scala
+      |    private val progress = savedCompletion("button-stage")(requestUpdate())
+      |```
+      |
+      |To sync with a server or a learning management system, send the change there instead. If the saved progress arrives after the page has
+      |loaded, set the variable when it does, and the navigation will update.
       |
       |Later, I'll provide a set of these, but at the moment, sites are still settling on what seems to work best in terms of layout.
       |
@@ -126,6 +164,7 @@ val challenges = <.div(
       |  "--challenge-active-background: #eee;" +
       |  "--challenge-accent: purple;" +
       |  "--challenge-stage-active-color: purple;" +
+      |  "--challenge-stage-complete-color: green;" +
       |  "--challenge-stage-background: white;" +
       |  "--challenge-divider: 1px solid lightgrey;"
       |)
@@ -155,6 +194,8 @@ val challenges = <.div(
       |The home icon is `" .challenge-header .home-icon::before"`. The circle and triangle for stages are shapes drawn in the CSS, so that they
       |are the same size in every font. That is why the rules above turn off the `background` and `clip-path` to show a character instead. Icons are
       |drawn in the link's text colour, so to change it, set `color` on `.stage-link`.
+      |
+      |The tick for completed stages is `" .stage-progress .stage-links .stage-link.complete .stage-icon::before"`.
       |
       |### What shows in the DOM
       |

@@ -48,6 +48,10 @@ Most code needs no changes. Check these if they apply to you:
 
   Levels are now equal if they have the same name. Before, they were rarely equal, as stages are components.
 
+- **Completed stages have a green tick as their icon.** They used to look like any other stage unless the site styled
+  `.stage-link.complete`. If it did, check that the two look right together. The colour is
+  `--challenge-stage-complete-color`.
+
 - **In a `ListPathPlayer`, `kind` and `defaultSubpath` are members of the player, not extension methods.** Search for
   `ListPathPlayer`. If the site defines its own player, move those two out of the `extension` block. `view` stays in it.
 
@@ -153,6 +157,12 @@ Most code needs no changes. Check these if they apply to you:
   window, which can now be set, e.g. `Challenge.Sizing.Fixed(1280, 720)`.
 - A button in the default header of fixed-size challenges to exit full screen. This turns off scaling to the window, so
   that users can zoom in with the browser. `Challenge.scalingToggle(c)` adds it to a custom header.
+- A `Challenge.Stage`'s `completion` can be a `DynamicValue[Completion]`, and the challenge then updates its navigation
+  whenever it changes. Stages that return a `Completion` still work as before. To use it (this is optional), keep the
+  completion in `val progress = stateVariable[Completion](Incomplete)` and define `def completion = progress.dynamic`.
+  Callbacks that only re-render the challenge (e.g. `onCompletionUpdate`) are then not needed. Where the completion is kept
+  is up to the site, so it can be saved: see "Saving progress" on the Challenges page of the docs. Code that reads
+  `stage.completion` should use `Challenge.currentCompletion(stage)`.
 - The icons in challenges are set in the CSS, so sites can change them with `Challenge.defaultTheme.addRules`.
 
 ### Docs
