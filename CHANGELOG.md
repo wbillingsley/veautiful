@@ -135,6 +135,8 @@ Most code needs no changes. Check these if they apply to you:
 - Moving between stages of a challenge in a `Site` re-created all the stages in the level, so videos reloaded and
   lost their place. They are now only re-created when moving between levels.
 - A long list of stages in a challenge's level now wraps onto more lines.
+- Decks shown as a gallery had a long blank area after the last slide, because `WindowWidthScaler` took up as much space
+  as the slides would before scaling. In a narrow window, they also made the page 1920px wide.
 - Removed debug output from `DynamicElement` and `ScaleToFit`.
 
 ### Added
