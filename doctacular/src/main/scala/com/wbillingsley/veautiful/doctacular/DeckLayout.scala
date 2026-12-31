@@ -102,9 +102,11 @@ class DeckLayout(site:Site) {
         ^.onClick --> site.router.routeTo(r),
           alt.item match {
             case Medium.Video(_) => s"⏵ ${alt.descriptor}"
+            case Medium.Audio(_) => s"♫ ${alt.descriptor}"
             case Medium.Page(_) => s"🗎 ${alt.descriptor}"
             case Medium.Deck(_) => s"⧉ ${alt.descriptor}"
             case Medium.OtherListPath(_) => s"⚙ ${alt.descriptor}"
+            case Medium.VerticalList(_*) => s"☰ ${alt.descriptor}"
           }
       )
   )

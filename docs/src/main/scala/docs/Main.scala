@@ -66,6 +66,7 @@ object Main {
         "Sites" -> site.addPage("doctacular-sites", doctacular.sites),
         "Pages" -> site.addPage("doctacular-pages", doctacular.pages),
         "Videos" -> site.addPage("doctacular-videos", doctacular.videoIntro),
+        "Audio" -> site.addPage("doctacular-audio", doctacular.audioIntro),
         "Decks (VSlides)" -> site.addPage("doctacular-vslides", VSlidesExample.page(0)),
         "Slide decks (other kinds)" -> site.addPage("doctacular-other-decks", otherDecks),
         "Challenges" -> site.addPage("doctacular-challenges", doctacular.challenges),
@@ -73,12 +74,19 @@ object Main {
         "Alternatives" -> site.add("alternatives", 
           Alternative("Play a slide deck", Medium.Deck(() => GoogleSlides("2PACX-1vQ8ZlyoV6f1g1-AWiKiqJ886n6O9sK8XymUirDVUbHYZaTalHE4Cty1BMbZLm0t0SBywAZkmGAOEb0Q"))),
           Alternative("Play a video", Medium.Video(() => YouTube("YE7VzlLtp-4")))
-        )
+        ),
+        "Vertical lists" -> site.addPage("doctacular-vertical-lists", doctacular.verticalLists)
       ),
       "Examples" -> site.Toc(
         "To-Do List" -> site.addPage("to-do-list", ToDoList.page),
-      ),
-      "Test pages" -> site.Toc(
+        "Video above slides" -> site.addVerticalList("video-above-slides",
+          Pinned(Medium.Video(() => YouTube("YE7VzlLtp-4"))),
+          Medium.Deck(() => doctacular.tutorialDeck)
+        ),
+        "Audio above a page" -> site.addVerticalList("audio-above-page",
+          Pinned(Medium.Audio(() => doctacular.exampleAudio)),
+          Medium.Page(() => doctacular.audioIntro)
+        ),
         "Orbiting asteroids" -> site.addPage("orbiting-asteroids", ReactLike.page),
         "Diffusion" -> site.addPage("diffusion-experiment", Diffusion.SimulationView),
         "Scatter" -> site.addPage("scatter", ScatterExample.page),

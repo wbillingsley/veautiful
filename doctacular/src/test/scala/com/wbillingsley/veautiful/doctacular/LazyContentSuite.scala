@@ -21,6 +21,9 @@ class LazyContentSuite extends munit.FunSuite {
   given VideoPlayer[Content] with
     extension (c:Content) def embeddedPlayer(width:Int, height:Int):VDomContent = <.div(c.s)
 
+  given AudioPlayer[Content] with
+    extension (c:Content) def embeddedPlayer:VDomContent = <.div(c.s)
+
   var built = 0
   def content = { built += 1; Content("test") }
 
@@ -40,6 +43,14 @@ class LazyContentSuite extends munit.FunSuite {
     assertEquals(built, 0)
     r.defaultView("a")
     r.fullScreenPlayer
+    assertEquals(built, 1)
+  }
+
+  test("Audio") {
+    val r = PlayableAudio(content)
+    assertEquals(built, 0)
+    r.embeddedPlayer
+    r.embeddedPlayer
     assertEquals(built, 1)
   }
 

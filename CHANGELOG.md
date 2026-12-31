@@ -164,6 +164,13 @@ Most code needs no changes. Check these if they apply to you:
   is up to the site, so it can be saved: see "Saving progress" on the Challenges page of the docs. Code that reads
   `stage.completion` should use `Challenge.currentCompletion(stage)`.
 - The icons in challenges are set in the CSS, so sites can change them with `Challenge.defaultTheme.addRules`.
+- Audio, e.g. podcasts. Define a given `AudioPlayer[T]` for your type of audio, then use `site.addAudio(name, audio)` or
+  `Medium.Audio(() => audio)`.
+- `Medium.VerticalList` and `site.addVerticalList` show several media on one page, one above another. Items wrapped in
+  `Pinned` stay in view as the page scrolls, e.g. to keep a video above its slides:
+  `site.addVerticalList(name, Pinned(Medium.Video(() => myVideo)), Medium.Deck(() => myDeck))`. A pinned item takes the height it
+  needs, up to 40% of the window. Use `Pinned(item, maxHeight = "25vh")` to change that.
+- `site.addMedium(name, medium)` adds a single item of any `Medium`.
 
 ### Docs
 
