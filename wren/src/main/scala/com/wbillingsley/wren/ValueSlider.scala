@@ -5,7 +5,7 @@ import org.scalajs.dom.raw.HTMLInputElement
 
 import scala.util.Random
 
-class ValueSlider(v:Value, pos:(Int, Int), orientation: Orientation = Orientation.East, min:String = "1", max:String, values:Seq[String]  = Seq.empty, onUpdate: () => Unit) extends Component {
+class ValueSlider(v:Value, pos:(Int, Int), orientation: Orientation = Orientation.East, min:String = "1", max:String, values:Seq[String]  = Seq.empty, onUpdate: () => Unit, step:String = "1") extends Component {
 
   val id = Random.nextString(5)
 
@@ -22,6 +22,7 @@ class ValueSlider(v:Value, pos:(Int, Int), orientation: Orientation = Orientatio
     ^.attr("type") := "range",
     ^.attr("min") := min,
     ^.attr("max") := max,
+    ^.attr("step") := step,
     ^.attr("list") := id,
     ^.on("input") ==> updateValue
   ).build()

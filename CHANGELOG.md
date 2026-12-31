@@ -163,6 +163,7 @@ Most code needs no changes. Check these if they apply to you:
   Callbacks that only re-render the challenge (e.g. `onCompletionUpdate`) are then not needed. Where the completion is kept
   is up to the site, so it can be saved: see "Saving progress" on the Challenges page of the docs. Code that reads
   `stage.completion` should use `Challenge.currentCompletion(stage)`.
+- In Wren, `ValueSlider` has a `step`.
 - The icons in challenges are set in the CSS, so sites can change them with `Challenge.defaultTheme.addRules`.
 - Audio, e.g. podcasts. Define a given `AudioPlayer[T]` for your type of audio, then use `site.addAudio(name, audio)` or
   `Medium.Audio(() => audio)`.
