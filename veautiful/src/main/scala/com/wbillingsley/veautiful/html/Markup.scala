@@ -24,7 +24,8 @@ type HTMLMarkupTransformer = MarkupTransformer[dom.html.Element]
   */
 class Markup(val transform:(String) => String) extends MarkupTransformer[dom.html.Element] {
 
-  override def apply(data:String) = in(<.div(^.attr.style := "display: contents;"))(data)
+  /** Renders the markup into a block, the same as `div`. To use a different outer element, see `in`. */
+  override def apply(data:String) = div(data)
 
   /**
     * A Fixed MarkupNode is only equal if its data is equal. In most uses, this means that if the data has changed

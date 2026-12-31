@@ -34,7 +34,13 @@ Most code needs no changes. Check these if they apply to you:
   Reads that depend on a dynamic value should be inside its `map` or the `yield` of a `for`; a plain expression
   in a dynamic element is evaluated once, when the element is described.
 
+- **`Markup.Fixed` needs its outer element**, e.g. `marked.Fixed(text, <.div())`. If you called `marked.Fixed(text)`, use
+  `marked.div(text)` instead.
+
 #### Sites that use Doctacular
+
+- **`installMarked` is removed.** Load marked.js with a script tag before your own script, or import it from npm, and
+  declare a `Markup` that calls it. The Pages section of the docs has an example.
 
 - **`Challenge.Level` takes its stages in a second parameter list.** Search for `Level(`.
 
