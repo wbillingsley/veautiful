@@ -337,10 +337,13 @@ class DElement[+T <: dom.Element](name:String, var uniqEl:Option[Any] = None, ns
   * @param ns the namespace of the element
   * @param modifiers any number of ElementChildren, applied in order
   */
-class DElementBlueprint[+T <: dom.Element](name:String, ns:String = NS, modifiers:Seq[ElementChild[T]] = scala.collection.immutable.ArraySeq.empty) 
+class DElementBlueprint[+T <: dom.Element](val name:String, val ns:String = NS, modifiers:Seq[ElementChild[T]] = scala.collection.immutable.ArraySeq.empty) 
   extends Blueprint[DElement[T]](classOf[DElement[T]]) {
 
     def apply(modifiers:ElementChild[T]*):DElementBlueprint[T] = DElementBlueprint[T](name, ns, this.modifiers ++ modifiers)
+
+    /** The modifiers, untyped (as T is covariant), for StaticRender */
+    private[html] def modifiersForAny:Seq[Any] = modifiers
 
     /** Our key is set by the modifiers. As it's possible to apply ^.key := more than once, we pick the last one. */
     lazy val lastKey:Option[Any] = modifiers.collect({ case PredefinedElementChild.KeyVal(x) => x}).lastOption

@@ -195,6 +195,9 @@ class DEBlueprint[+T <: dom.Element](val name:String, val ns:String=NS, modifier
     if name == de.name && ns == de.ns then modifiers.asInstanceOf[Seq[DynamicModifier[TT]]]
     else Seq.empty // TODO: throw an error here.
 
+  /** The modifiers, untyped (as T is covariant), for StaticRender */
+  private[html] def modifiersForAny:Seq[Any] = modifiers
+
   def build() = DynamicElement(this)
 
   /** Whether this blueprint includes any DynamicSource[ElementChild[T]] modifiers, including within Iterables */

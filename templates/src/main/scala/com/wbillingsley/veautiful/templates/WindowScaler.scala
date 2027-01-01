@@ -21,7 +21,7 @@ object WindowScaler {
        |top: 0;
        |""".stripMargin).modifiedBy(
     ".unscaled" -> "overflow: inherit;"
-  ).register()
+  ).named("window-scaler-resizable").register()
 
   /** The surround, that contains the slide deck */
   val scalerTopStyle = Styling(
@@ -32,14 +32,14 @@ object WindowScaler {
       |overflow: hidden;
       |""".stripMargin).modifiedBy(
     ".unscaled" -> "overflow: inherit;"
-  ).register()
+  ).named("window-scaler-top").register()
 
   val scalerStyle = Styling(
     """transform-origin: top left;
       |position: relative;
       |box-shadow: 0 0 30px #888;
       |overflow: hidden;
-      |""".stripMargin).register()
+      |""".stripMargin).named("window-scaler").register()
   
 }
 

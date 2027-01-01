@@ -54,6 +54,10 @@ Most code needs no changes. Check these if they apply to you:
 
   Levels are now equal if they have the same name. Before, they were rarely equal, as stages are components.
 
+- **Completed stages have a green tick as their icon.** They used to look like any other stage unless the site styled
+  `.stage-link.complete`. If it did, check that the two look right together. The colour is
+  `--challenge-stage-complete-color`.
+
 - **In a `ListPathPlayer`, `kind` and `defaultSubpath` are members of the player, not extension methods.** Search for
   `ListPathPlayer`. If the site defines its own player, move those two out of the `extension` block. `view` stays in it.
 
@@ -141,6 +145,10 @@ Most code needs no changes. Check these if they apply to you:
 - Moving between stages of a challenge in a `Site` re-created all the stages in the level, so videos reloaded and
   lost their place. They are now only re-created when moving between levels.
 - A long list of stages in a challenge's level now wraps onto more lines.
+- Decks shown as a gallery had a long blank area after the last slide, because `WindowWidthScaler` took up as much space
+  as the slides would before scaling. In a narrow window, they also made the page 1920px wide.
+- The rules in a `StyleSuite`'s stylesheet are now in the order the `Styling`s were registered. Before, the order was
+  random on each page load, so if two `Styling`s on an element set the same property, which one won could vary.
 - Removed debug output from `DynamicElement` and `ScaleToFit`.
 
 ### Added
@@ -157,7 +165,28 @@ Most code needs no changes. Check these if they apply to you:
   window, which can now be set, e.g. `Challenge.Sizing.Fixed(1280, 720)`.
 - A button in the default header of fixed-size challenges to exit full screen. This turns off scaling to the window, so
   that users can zoom in with the browser. `Challenge.scalingToggle(c)` adds it to a custom header.
+- A `Challenge.Stage`'s `completion` can be a `DynamicValue[Completion]`, and the challenge then updates its navigation
+  whenever it changes. Stages that return a `Completion` still work as before. To use it (this is optional), keep the
+  completion in `val progress = stateVariable[Completion](Incomplete)` and define `def completion = progress.dynamic`.
+  Callbacks that only re-render the challenge (e.g. `onCompletionUpdate`) are then not needed. Where the completion is kept
+  is up to the site, so it can be saved: see "Saving progress" on the Challenges page of the docs. Code that reads
+  `stage.completion` should use `Challenge.currentCompletion(stage)`.
+- In Wren, `ValueSlider` has a `step`.
 - The icons in challenges are set in the CSS, so sites can change them with `Challenge.defaultTheme.addRules`.
+- Audio, e.g. podcasts. Define a given `AudioPlayer[T]` for your type of audio, then use `site.addAudio(name, audio)` or
+  `Medium.Audio(() => audio)`.
+- `Medium.VerticalList` and `site.addVerticalList` show several media on one page, one above another. Items wrapped in
+  `Pinned` stay in view as the page scrolls, e.g. to keep a video above its slides:
+  `site.addVerticalList(name, Pinned(Medium.Video(() => myVideo)), Medium.Deck(() => myDeck))`. A pinned item takes the height it
+  needs, up to 40% of the window. Use `Pinned(item, maxHeight = "25vh")` to change that.
+- `site.addMedium(name, medium)` adds a single item of any `Medium`.
+- `StaticRender.toHtml(blueprint)` and `StaticRender.toSvg(blueprint)` write a blueprint out as text, without needing a
+  DOM, e.g. to save a diagram as an image file. `toSvg` can include the `Styling`s used inside the diagram:
+  `StaticRender.toSvg(diagram, styles = Seq(myStyleSuite))`. See "Rendering to text" in the docs.
+- `StyleSuite.css` gives the text of a suite's stylesheet.
+- `Styling`s can be named, to make them easier to recognise in the browser's inspector:
+  `Styling("color: red;").named("warning").register()` has a class name such as `warning-뜩胩鿴颴鋈鼓蚔`.
+  Doctacular's and the templates' own `Styling`s are now named, e.g. `page-sidebar` and `challenge-theme`.
 
 ### Docs
 

@@ -34,9 +34,9 @@ object Sequencer {
       |height: 100%;
       |""".stripMargin).modifiedBy(
     ".inactive" -> "visibility: hidden;"
-  ).register()
+  ).named("sequencer-slide").register()
   
-  val inheritWrapper = Styling("height: inherit;").register()
+  val inheritWrapper = Styling("height: inherit;").named("sequencer-inherit-height").register()
 
   val sequencerGallerySlideStyle = Styling(
     """position: relative;
@@ -45,7 +45,7 @@ object Sequencer {
       |width: 100%;
       |height: 100%;
       |""".stripMargin).modifiedBy(
-  ).register()
+  ).named("sequencer-gallery-slide").register()
   
   
   val defaultFootBoxStyle = Styling(
@@ -60,7 +60,7 @@ object Sequencer {
         |color: #fff;
         |""".stripMargin,
     " button:disabled" -> "opacity: 0.7"
-  ).register()
+  ).named("sequencer-foot-box").register()
   
 }
 

@@ -1,6 +1,6 @@
 package com.wbillingsley.veautiful.doctacular
 
-import com.wbillingsley.veautiful.Morphing
+import com.wbillingsley.veautiful.{DynamicSource, DynamicValue, Morphing}
 import com.wbillingsley.veautiful.html.{<, DElement, SVG, Styling, DHtmlModifier, DHtmlComponent, DDomContent, ^, CustomElementChild, VHtmlElement}
 import com.wbillingsley.veautiful.templates.{Sequencer, WindowScaler, templateStyleSuite}
 import Sequencer.LayoutFunc
@@ -134,9 +134,14 @@ object Challenge {
     " .stage-progress .progress-level.level-active a.stage-link.stage-active" ->
       // Darker than the accent, as a small orange icon is hard to see on a light background
       "color: var(--challenge-stage-active-color, #d97000);",
+    // A completed stage's icon is a tick. (This has more classes than the other icon rules need, so that it is used even if a
+    // site has set its own icon for that kind of stage.)
+    " .stage-progress .progress-level .stage-link.complete" -> "color: var(--challenge-stage-complete-color, #2a7a3b);",
+    " .stage-progress .stage-links .stage-link.complete .stage-icon::before" ->
+      """content: "✓"; font-weight: bold; background: none; clip-path: none;""",
     " .stage-progress .progress-level .stage-link" -> "font-size: 14px; line-height: 1; text-decoration: none; color: inherit;",
     " .page-controls" -> "flex: none; padding: 10px;"
-  ).register()
+  ).named("challenge-theme").register()
 
   /**
     * Put around a challenge that has `Sizing.Responsive`. The challenge is an ordinary page that scrolls (so the usual
@@ -180,7 +185,7 @@ object Challenge {
         |--challenge-header-line-width: 100%;
         |--challenge-gutter: 20px;
         |--challenge-split: minmax(0, 1fr);""".stripMargin
-  ).register()
+  ).named("challenge-responsive-theme").register()
 
   // Tells the browser that the header covers the top of the page, so that Page Down doesn't skip the lines beneath it
   templateStyleSuite.addGlobalRules(
@@ -208,14 +213,14 @@ object Challenge {
 
   def cardText(ac: DHtmlModifier *) = <.div(^.cls := "card-text", <.div(ac:_*))
 
-  val textColumnStyling = Styling("margin-top: 50px; margin-left: 50px; margin-right: 50px;").register()
+  val textColumnStyling = Styling("margin-top: 50px; margin-left: 50px; margin-right: 50px;").named("challenge-text-column").register()
   def textColumn(ac: DHtmlModifier *) = <.div(^.cls := s"text-column ${textColumnStyling.className}", <.div(ac:_*))
 
   def textAndEx(left: DHtmlModifier *)(right: DHtmlModifier *) = {
     split(textColumn(left:_*))(right:_*)
   }
 
-  val split2Styling = Styling("display: grid; grid-template-columns: 1fr 1fr;").register()
+  val split2Styling = Styling("display: grid; grid-template-columns: 1fr 1fr;").named("challenge-split").register()
   def split(l:DHtmlModifier*)(r:DHtmlModifier*) = <.div(^.cls := s"split2 ${split2Styling.className}",
     <.div(l:_*),
     <.div(r:_*)
@@ -240,8 +245,15 @@ object Challenge {
   /** A Stage within a Level */
   trait Stage extends DHtmlComponent {
 
-    /** Stages can be marked complete or partially complete. This is used, for instance, in Circuits Up! to visualise progress. */
-    def completion:Completion
+    /**
+      * Stages can be marked complete or partially complete. This is used, for instance, in Circuits Up! to visualise progress.
+      *
+      * Where this is kept is up to the stage. If it can change, return a `DynamicValue`, and the challenge will update its
+      * navigation whenever the value changes. That could come from a state variable (`myStateVariable.dynamic`), or from
+      * something that saves the user's progress. If it is just a `Completion`, a change only shows when the challenge next
+      * renders.
+      */
+    def completion:Completion | DynamicValue[Completion]
 
     /** The "kind" of Stage changes the icon shown for it. */
     def kind:String
@@ -267,6 +279,12 @@ object Challenge {
   }
   case class Complete(mark:Option[Double], medal:Option[String]) extends Completion {
     def cssClass = "complete " + medal.getOrElse("")
+  }
+
+  /** A stage's completion at the moment */
+  def currentCompletion(s:Stage):Completion = s.completion match {
+    case c:Completion => c
+    case d:DynamicValue[Completion] @unchecked => d.immediateValue
   }
 
   type HomePath = (Challenge) => String
@@ -335,8 +353,13 @@ object Challenge {
         for {
           (s, j) <- level.stages.zipWithIndex
         } yield {
-          val label = s"${level.name}: stage ${j + 1} (${s.kind})"
-          <.a(^.cls := s"stage-link ${if (stageActive(j)) "stage-active" else ""} ${s.completion.cssClass}",
+          val completion = currentCompletion(s)
+          val completed = completion match {
+            case Complete(_, _) => ", completed"
+            case _ => ""
+          }
+          val label = s"${level.name}: stage ${j + 1} (${s.kind}$completed)"
+          <.a(^.cls := s"stage-link ${if (stageActive(j)) "stage-active" else ""} ${completion.cssClass}",
             ^.href := stagePath(c, i, j),
             ^.attr("title") := label, ^.attr("aria-label") := label,
             ^.attr("aria-current") := (if stageActive(j) then "page" else "false"),
@@ -404,6 +427,33 @@ class Challenge(val levels: Seq[Challenge.Level],
   var level:Int = 0
   var stage:Int = 0
 
+  private var attached = false
+
+  private val completionListener:DynamicSource.ClearListener = _ => if attached then requestUpdate()
+
+  private def dynamicCompletions:Seq[DynamicValue[Challenge.Completion]] =
+    for l <- levels; s <- l.stages; d <- s.completion match {
+      case _:Challenge.Completion => None
+      case d:DynamicValue[Challenge.Completion] @unchecked => Some(d)
+    } yield d
+
+  /** Dynamic values only notify a listener once, so this is called each time the challenge renders */
+  private def listenToCompletion():Unit = dynamicCompletions.foreach(_.subscribe(completionListener))
+
+  override def animationUpdate(now:Double, dt:Double):Unit = if attached then super.animationUpdate(now, dt)
+
+  override def afterAttach():Unit = {
+    super.afterAttach()
+    attached = true
+    listenToCompletion()
+  }
+
+  override def beforeDetach():Unit = {
+    attached = false
+    dynamicCompletions.foreach(_.unsubscribe(completionListener))
+    super.beforeDetach()
+  }
+
   /** Whether the challenge is currently being scaled to fit the window */
   def isScaledToWindow:Boolean = Challenge.userScaleToWindow.getOrElse(scaleToWindow)
 
@@ -461,6 +511,8 @@ class Challenge(val levels: Seq[Challenge.Level],
     }
 
   def render = {
+    if attached then listenToCompletion()
+
     val slides = levelSlides
 
     // Keyed by level, so that stages are kept in the DOM within a level, but replaced when the level changes

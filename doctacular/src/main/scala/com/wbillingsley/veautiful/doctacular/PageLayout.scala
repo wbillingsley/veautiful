@@ -21,7 +21,7 @@ class PageLayout(site:Site) {
       |--site-nav-border: 1px solid rgba(0,0,0,0.7);
       |--site-nav-active-background: #ffffff80;
       |--site-nav-accent: orange;
-      |""".stripMargin).register()
+      |""".stripMargin).named("site-theme").register()
 
   val leftSideBarAndContentStyle = Styling(
     """display: grid;
@@ -30,7 +30,7 @@ class PageLayout(site:Site) {
       |transition: grid-template-columns 0.3s;
       |""".stripMargin).modifiedBy(
     ".closed" -> "grid-template-columns: 0px auto;"
-  ).register()
+  ).named("page-layout").register()
 
   val leftSideBarStyle = Styling(
     """border-right: var(--site-nav-border);
@@ -43,10 +43,10 @@ class PageLayout(site:Site) {
       |transition: transform 0.25s;
       |""".stripMargin).modifiedBy(
     ".closed" -> "transform: translateX(-300px);"
-  ).register()
+  ).named("page-sidebar").register()
 
   /** Provided so that style modifications can hook into it */
-  val contentStyle = Styling("").register()
+  val contentStyle = Styling("").named("page-content").register()
 
   val contentContainerStyle = Styling(
     """width: 100%;
@@ -59,7 +59,7 @@ class PageLayout(site:Site) {
     "@media (min-width: 768px)" -> "max-width: 720px;",
     "@media (min-width: 992px)" -> "max-width: 960px;",
     "@media (min-width: 1200px)" -> "max-width: 1140px;",
-  ).register()
+  ).named("page-content-container").register()
 
   val contentContainerSidebarOpenStyle = Styling(
     """width: 100%;
@@ -72,27 +72,27 @@ class PageLayout(site:Site) {
     "@media (min-width: 1068px)" -> "max-width: 720px;",
     "@media (min-width: 1292px)" -> "max-width: 960px;",
     "@media (min-width: 1500px)" -> "max-width: 1140px;",
-  ).register()
+  ).named("page-content-container-sidebar-open").register()
 
   val tocStyles = Map[Int, Styling](
     0 -> Styling(
       """list-style: none;
         |padding-inline-start: 0;
         |font-size: 16px;
-        |""".stripMargin).register(),
+        |""".stripMargin).named("toc-top").register(),
     -1 -> Styling(
       """list-style: none;
         |padding-inline-start: 0;
         |margin: 0 0 0 15px;
         |font-size: 16px;
-        |""".stripMargin).register()
+        |""".stripMargin).named("toc-nested").register()
   )
 
   val tocItemStyles = Map[Int, Styling](
     0 -> Styling(
       """margin: 15px 0 0 15px;
         |font-weight: bold;
-        |""".stripMargin).register(),
+        |""".stripMargin).named("toc-item-top").register(),
     -1 -> Styling(
       """margin: 5px 0 0 0;
         |""".stripMargin).modifiedBy(
@@ -100,7 +100,7 @@ class PageLayout(site:Site) {
         """border-right: 3px solid var(--site-nav-accent);
           |background: var(--site-nav-active-background);
           |""".stripMargin
-    ).register()
+    ).named("toc-item-nested").register()
   )
 
   val sideBarToggleStyle = Styling(
@@ -113,7 +113,7 @@ class PageLayout(site:Site) {
       |background: var(--site-nav-background);
       |""".stripMargin).modifiedBy(
     ":hover" -> "filter: brightness(85%);"
-  ).register()
+  ).named("page-sidebar-toggle").register()
 
   val sideBarSymbolStyle = Styling(
     """display: flex;
@@ -122,11 +122,11 @@ class PageLayout(site:Site) {
       |background: repeating-linear-gradient(
       |  0deg, rgba(0,0,0,0) 0px, rgb(0,0,0,0) 5px, #aaa 5px, #aaa 9px, rgba(0,0,0,0) 9px, rgb(0,0,0,0) 13px, #aaa 13px, #aaa 17px, rgba(0,0,0,0) 17px, rgb(0,0,0,0) 21px, #aaa 21px, #aaa 25px
       |)
-      |""".stripMargin).register()
+      |""".stripMargin).named("page-sidebar-symbol").register()
   
   val tocLogoContainerStyling = Styling(
     """text-align: center
-      |""".stripMargin).register()
+      |""".stripMargin).named("toc-logo").register()
 
 
   /** A stateful component allowing us to open and close the sidebar */

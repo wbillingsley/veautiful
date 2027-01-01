@@ -1,5 +1,6 @@
 package com.wbillingsley.veautiful.doctacular
 
+import com.wbillingsley.veautiful.PushVariable
 import com.wbillingsley.veautiful.html.<
 
 class ChallengeSuite extends munit.FunSuite {
@@ -30,6 +31,44 @@ class ChallengeSuite extends munit.FunSuite {
     assertEquals(player, DoctacularChallengePlayer(site, "test", levels)(0, 1))
     assertNotEquals(player, DoctacularChallengePlayer(site, "other", levels)(0, 0))
     assertNotEquals(player, DoctacularChallengePlayer(site, "test", levels.take(1))(0, 0))
+  }
+
+  test("A stage's completion can be a plain value or a dynamic value") {
+    val variable = PushVariable[Challenge.Completion](Challenge.Incomplete)()
+
+    class DynamicStage extends Challenge.Stage {
+      def completion = variable.dynamic
+      def kind = "exercise"
+      def render = <.div()
+    }
+
+    val stage = DynamicStage()
+    assertEquals[Any, Any](Challenge.currentCompletion(TestStage("a")), Challenge.Open)
+    assertEquals[Any, Any](Challenge.currentCompletion(stage), Challenge.Incomplete)
+
+    val completed = Challenge.Complete(Some(1), None)
+    variable.value = completed
+    assertEquals[Any, Any](Challenge.currentCompletion(stage), completed)
+  }
+
+  test("Stages that keep their completion in an ordinary variable still work") {
+    abstract class ExerciseStage extends Challenge.Stage {
+      def kind = "exercise"
+      def isComplete = completion match {
+        case Challenge.Complete(_, _) => true
+        case _ => false
+      }
+    }
+
+    object Exercise extends ExerciseStage {
+      var completion: Challenge.Completion = Challenge.Open
+      def render = <.div()
+    }
+
+    assert(!Exercise.isComplete)
+    Exercise.completion = Challenge.Complete(Some(1), None)
+    assert(Exercise.isComplete)
+    assertEquals[Any, Any](Challenge.currentCompletion(Exercise), Exercise.completion)
   }
 
   test("The full screen button is only for challenges with a fixed size") {

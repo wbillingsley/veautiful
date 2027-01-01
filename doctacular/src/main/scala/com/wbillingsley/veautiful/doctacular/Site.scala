@@ -20,6 +20,8 @@ class Site() {
   case class DeckRoute(name:String, slide:Int) extends Route
   case class FullScreenDeckRoute(name:String, slide:Int) extends Route
   case class VideoRoute(name:String) extends Route
+  case class AudioRoute(name:String) extends Route
+  case class MediaListRoute(name:String) extends Route
   case class ListPathRoute(kind:String, name:String, subpath:List[String]) extends Route
   
   trait CustomRoute extends Route {
@@ -49,7 +51,10 @@ class Site() {
   private var pages:mutable.Map[String, () => VDomContent] = mutable.Map.empty
   private var decks:mutable.Map[String, () => DeckResource] = mutable.Map.empty
   private var videos:mutable.Map[String, () => VideoResource] = mutable.Map.empty
+  private var audio:mutable.Map[String, () => AudioResource] = mutable.Map.empty
   private var otherListPathContent:mutable.Map[(String, String), () => ListPathResource] = mutable.Map.empty
+
+  private var mediaLists:mutable.Map[String, Seq[MediaListItem]] = mutable.Map.empty
 
   private var alternativeMap:mutable.Map[Route, Seq[(Route, Alternative)]] = mutable.Map.empty
   def alternativesTo(r:Route):Seq[(Route, Alternative)] = alternativeMap.getOrElse(r, Seq.empty)
@@ -66,6 +71,12 @@ class Site() {
   
   var videoLayout = VideoLayout(this)
   def renderVideo(name:String) = videoLayout.renderVideo(this, name, videos(name)())
+
+  var audioLayout = AudioLayout(this)
+  def renderAudio(name:String) = audioLayout.renderAudio(this, name, audio(name)())
+
+  var mediaListLayout = MediaListLayout(this)
+  def renderMediaList(name:String) = mediaListLayout.renderMediaList(this, name, mediaLists(name))
 
   def addPage(name:String, content: => VDomContent):PageRoute = {
     pages.put(name, () => content)
@@ -142,21 +153,68 @@ class Site() {
     addVideoResource(name, PlayableVideo(video))
   }
   
+  def addAudioResource(name: String, audioResource:AudioResource):AudioRoute = {
+    audio.put(name, () => audioResource)
+    AudioRoute(name)
+  }
+
+  /** Adds audio, e.g. an episode of a podcast */
+  def addAudio[T : AudioPlayer](name: String, content: => T):AudioRoute = {
+    addAudioResource(name, PlayableAudio(content))
+  }
+
+  /** Adds a single item, of any medium */
+  def addMedium(name:String, item:Medium):Route = item match {
+    case Medium.Page(f) => addPage(name, f())
+    case d:Medium.Deck[_] => addDeckResource(name, PlayableDeck(d.deck())(using d.player))
+    case v:Medium.Video[_] => addVideoResource(name, PlayableVideo(v.video())(using v.player))
+    case a:Medium.Audio[_] => addAudioResource(name, PlayableAudio(a.audio())(using a.player))
+    case o:Medium.OtherListPath[_] => addOtherResource(name, PlayableListPathResource(o.content())(using o.player))
+    case Medium.VerticalList(items*) => addVerticalList(name, items*)
+  }
+
+  /**
+    * Adds a page showing several media, one above another. Items that are `Pinned` stay in view as the page scrolls.
+    *
+    * Each item is also added to the site, as `name-item0`, `name-item1`, etc., so any links that its player makes will work.
+    */
+  def addVerticalList(name:String, items:(Medium | Pinned)*):MediaListRoute = {
+    val added = for (item, i) <- items.zipWithIndex yield
+      val (medium, pinnedMaxHeight) = item match {
+        case Pinned(m, maxHeight) => (m, Some(maxHeight))
+        case m:Medium => (m, None)
+      }
+      val route = addMedium(s"$name-item$i", medium)
+      val isVideo = medium match {
+        case Medium.Video(_) => true
+        case _ => false
+      }
+      MediaListItem(isVideo, pinnedMaxHeight, () => embedded(route))
+
+    mediaLists.put(name, added)
+    MediaListRoute(name)
+  }
+
+  /** The content at a route, without the page around it, so that it can be placed inside another page */
+  private def embedded(route:Route):VDomContent = route match {
+    case PageRoute(name) => pages(name)()
+    case DeckRoute(name, _) => <.div(^.cls := deckLayout.slideGalleryBorder.className, decks(name)().defaultView(name))
+    case VideoRoute(name) =>
+      val (w, h) = videoLayout.videoDimensions
+      videos(name)().embeddedPlayer(w, h)
+    case AudioRoute(name) => audio(name)().embeddedPlayer
+    case ListPathRoute(kind, name, subpath) => otherListPathContent((kind, name))().view(name, subpath)
+    case MediaListRoute(name) => DoctacularMediaList(this, name)(mediaLists(name))
+    case _ => <.div()
+  }
+
   /** Adds an item along with several "alternatives". For instance, a slide deck and a video of the presentation. */
   def add(name:String, first:Alternative, alternatives:Alternative*):Route = {
-    
-    def register(name:String, item:Medium):Route = item match {
-      case Medium.Page(f) => addPage(name, f())
-      case d:Medium.Deck[_] => addDeckResource(name, PlayableDeck(d.deck())(using d.player))
-      case v:Medium.Video[_] => addVideoResource(name, PlayableVideo(v.video())(using v.player))
-      case o:Medium.OtherListPath[_] => addOtherResource(name, PlayableListPathResource(o.content())(using o.player))
-    }
-    
-    val firstRoute = register(name, first.item)
+    val firstRoute = addMedium(name, first.item)
     
     val remainder = for
       (alt, i) <- alternatives.zipWithIndex
-      route = register(name + s"-alt$i", alt.item)
+      route = addMedium(name + s"-alt$i", alt.item)
     yield (route, alt)
     
     // Map every route to a sequence of the alternatives
@@ -183,6 +241,8 @@ class Site() {
       case DeckRoute(name, page) => (/# / "decks" / name / page.toString).stringify
       case FullScreenDeckRoute(name, page) => (/# / "decks" / name / page.toString / "fullscreen").stringify
       case VideoRoute(name) => (/# / "videos" / name).stringify
+      case AudioRoute(name) => (/# / "audio" / name).stringify
+      case MediaListRoute(name) => (/# / "lists" / name).stringify
       case ListPathRoute(kind, name, subpath) => subpath.foldLeft(/# / kind / name)((path, element) => path / element).stringify
       case c:CustomRoute => c.path
     }
@@ -193,6 +253,8 @@ class Site() {
       case "decks" :: name :: _ => DeckRoute(name, 0)
       case "pages" :: name :: _ => PageRoute(name)
       case "videos" :: name :: _ => VideoRoute(name)
+      case "audio" :: name :: _ if audio.contains(name) => AudioRoute(name)
+      case "lists" :: name :: _ if mediaLists.contains(name) => MediaListRoute(name)
       case kind :: name :: subpath if otherListPathContent.contains((kind, name)) => ListPathRoute(kind, name, subpath)
       case _ => HomeRoute
     }
@@ -204,6 +266,8 @@ class Site() {
         case DeckRoute(name, slide) if decks.contains(name) => renderDeck(name, slide)
         case FullScreenDeckRoute(name, slide) if decks.contains(name) => renderDeckFS(name, slide)
         case VideoRoute(name) if videos.contains(name) => renderVideo(name)
+        case AudioRoute(name) if audio.contains(name) => renderAudio(name)
+        case MediaListRoute(name) if mediaLists.contains(name) => renderMediaList(name)
         case ListPathRoute(kind, name, subpath) if otherListPathContent.contains((kind, name)) => otherListPathContent((kind, name))().view(name, subpath)
         case custom:CustomRoute => custom.render()
         case _ => home()

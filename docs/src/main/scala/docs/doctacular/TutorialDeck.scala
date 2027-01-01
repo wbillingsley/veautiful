@@ -5,7 +5,7 @@ import com.wbillingsley.veautiful.doctacular.*
 
 import docs.given
 
-val tutorialDeck = DeckBuilder()
+def tutorialDeck = DeckBuilder()
   .markdownSlide(
     """# Doctacular tutorial
       |
