@@ -55,6 +55,19 @@ def styleSuites = <.div(
       |</style>
       |```
       |
+      |## Naming a styling
+      |
+      |Random class names are hard to recognise in the browser's inspector. To make a styling easier to find, give it a name:
+      |
+      |```scala
+      |val myInputStyle = Styling("border-radius: 10px; background: aliceblue;").named("my-input").register()
+      |```
+      |
+      |The class name will then be the name followed by the random characters, e.g. `my-input-뜩胩鿴颴鋈鼓蚔`. This means
+      |names don't need to be unique. Characters that would need escaping in CSS, such as spaces, become hyphens.
+      |
+      |Like `modifiedBy`, `named` creates a new `Styling`, so call it before `register()`.
+      |
       |## Modifiers
       |
       |If you wish to create a rule that has some kind of modifier or pseudo-selector, call `modifiedBy` during the

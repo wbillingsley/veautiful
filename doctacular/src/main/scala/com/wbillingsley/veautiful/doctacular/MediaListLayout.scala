@@ -76,7 +76,7 @@ class MediaListLayout(site:Site) {
 
   given styleSet:StyleSuite = StyleSuite()
 
-  val itemStyle = Styling("margin-bottom: 10px;").register()
+  val itemStyle = Styling("margin-bottom: 10px;").named("media-list-item").register()
 
   /**
     * Pinned items stay in view as the page scrolls, so their height is limited to leave room for the rest. These can be
@@ -96,7 +96,7 @@ class MediaListLayout(site:Site) {
       |max-height: var(--item-max-height);
       |overflow: auto;
       |background: var(--pinned-background);
-      |""".stripMargin).register()
+      |""".stripMargin).named("media-list-pinned").register()
 
   /** Pinned videos are sized to fit the maximum height, rather than using `videoLayout.videoDimensions` */
   val pinnedVideoStyle = Styling("").modifiedBy(
@@ -107,7 +107,7 @@ class MediaListLayout(site:Site) {
         |aspect-ratio: var(--pinned-video-aspect-ratio);
         |margin: 0 auto;
         |""".stripMargin
-  ).register()
+  ).named("media-list-pinned-video").register()
 
   def renderMediaList(site:Site, name:String, items:Seq[MediaListItem]):VDomContent =
     site.renderPage(DoctacularMediaList(site, name)(items))

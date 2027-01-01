@@ -82,7 +82,7 @@ object VSlides {
         |font-variant-caps: normal;
         |""".stripMargin,
     
-  ).register()
+  ).named("vslides-theme").register()
   
 }
 
@@ -146,7 +146,7 @@ object VSlidesMicroRouter {
     case Gallery
     case Slide(i:Int)
 
-  val slideGalleryBorder = Styling("border: 1px solid #ddd;").register()
+  val slideGalleryBorder = Styling("border: 1px solid #ddd;").named("vslides-gallery-slide").register()
 
   val contentContainerStyle = Styling(
     """width: 100%;
@@ -159,7 +159,7 @@ object VSlidesMicroRouter {
     "@media (min-width: 768px)" -> "max-width: 720px;",
     "@media (min-width: 992px)" -> "max-width: 960px;",
     "@media (min-width: 1200px)" -> "max-width: 1140px;",
-  ).register()
+  ).named("vslides-content-container").register()
 
   val fsButtonStyle = Styling(
     """border-radius: 5px;
@@ -169,7 +169,7 @@ object VSlidesMicroRouter {
       |margin-right: 1rem;
       |""".stripMargin).modifiedBy(
     ":hover" -> "filter: brightness(115%);"
-  ).register()
+  ).named("vslides-button").register()
 }
 
 /**

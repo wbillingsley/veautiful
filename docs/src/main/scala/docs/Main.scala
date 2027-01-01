@@ -58,7 +58,8 @@ object Main {
         "D3-like components" -> site.addPage("low-level-components", d3like),
         "Markup components" -> site.addPage("markup-components", markupComponents),
         "Routing" -> site.addPage("routing", routing),
-        "CSS in JS" -> site.addPage("style-suites", styleSuites)
+        "CSS in JS" -> site.addPage("style-suites", styleSuites),
+        "Rendering to text" -> site.addPage("static-rendering", staticRendering)
       ),
       "Doctacular" -> site.Toc(
         "Intro" -> site.addPage("doctacular-intro", doctacular.introPage),

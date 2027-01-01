@@ -22,14 +22,14 @@ object WindowWidthScaler {
       |contain: inline-size;
       |""".stripMargin).modifiedBy(
     ".unscaled" -> "overflow: inherit; contain: none;"
-  ).register()
+  ).named("window-width-scaler-top").register()
 
   val scalerStyle = Styling(
     """transform-origin: top left;
       |position: relative;
       |box-shadow: 0 0 30px #888;
       |overflow: hidden;
-      |""".stripMargin).register()
+      |""".stripMargin).named("window-width-scaler").register()
 
 }
 

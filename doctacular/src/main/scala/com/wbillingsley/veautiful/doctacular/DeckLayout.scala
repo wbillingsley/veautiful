@@ -69,7 +69,7 @@ class DeckLayout(site:Site) {
 
   given styleSet:StyleSuite = StyleSuite()
 
-  val slideGalleryBorder = Styling("border: 1px solid #ddd;").register()
+  val slideGalleryBorder = Styling("border: 1px solid #ddd;").named("deck-gallery-slide").register()
 
   val fsButtonStyle = Styling(
     """border-radius: 5px;
@@ -79,7 +79,7 @@ class DeckLayout(site:Site) {
       |margin-right: 1rem;
       |""".stripMargin).modifiedBy(
     ":hover" -> "filter: brightness(115%);"
-  ).register()
+  ).named("deck-button").register()
   
   def renderDeckFS(site:Site, name:String, deck:DeckResource, page:Int) = {
     deck.fullScreenPlayer match {

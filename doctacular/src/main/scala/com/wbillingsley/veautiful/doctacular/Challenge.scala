@@ -141,7 +141,7 @@ object Challenge {
       """content: "✓"; font-weight: bold; background: none; clip-path: none;""",
     " .stage-progress .progress-level .stage-link" -> "font-size: 14px; line-height: 1; text-decoration: none; color: inherit;",
     " .page-controls" -> "flex: none; padding: 10px;"
-  ).register()
+  ).named("challenge-theme").register()
 
   /**
     * Put around a challenge that has `Sizing.Responsive`. The challenge is an ordinary page that scrolls (so the usual
@@ -185,7 +185,7 @@ object Challenge {
         |--challenge-header-line-width: 100%;
         |--challenge-gutter: 20px;
         |--challenge-split: minmax(0, 1fr);""".stripMargin
-  ).register()
+  ).named("challenge-responsive-theme").register()
 
   // Tells the browser that the header covers the top of the page, so that Page Down doesn't skip the lines beneath it
   templateStyleSuite.addGlobalRules(
@@ -213,14 +213,14 @@ object Challenge {
 
   def cardText(ac: DHtmlModifier *) = <.div(^.cls := "card-text", <.div(ac:_*))
 
-  val textColumnStyling = Styling("margin-top: 50px; margin-left: 50px; margin-right: 50px;").register()
+  val textColumnStyling = Styling("margin-top: 50px; margin-left: 50px; margin-right: 50px;").named("challenge-text-column").register()
   def textColumn(ac: DHtmlModifier *) = <.div(^.cls := s"text-column ${textColumnStyling.className}", <.div(ac:_*))
 
   def textAndEx(left: DHtmlModifier *)(right: DHtmlModifier *) = {
     split(textColumn(left:_*))(right:_*)
   }
 
-  val split2Styling = Styling("display: grid; grid-template-columns: 1fr 1fr;").register()
+  val split2Styling = Styling("display: grid; grid-template-columns: 1fr 1fr;").named("challenge-split").register()
   def split(l:DHtmlModifier*)(r:DHtmlModifier*) = <.div(^.cls := s"split2 ${split2Styling.className}",
     <.div(l:_*),
     <.div(r:_*)

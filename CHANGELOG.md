@@ -141,6 +141,8 @@ Most code needs no changes. Check these if they apply to you:
 - A long list of stages in a challenge's level now wraps onto more lines.
 - Decks shown as a gallery had a long blank area after the last slide, because `WindowWidthScaler` took up as much space
   as the slides would before scaling. In a narrow window, they also made the page 1920px wide.
+- The rules in a `StyleSuite`'s stylesheet are now in the order the `Styling`s were registered. Before, the order was
+  random on each page load, so if two `Styling`s on an element set the same property, which one won could vary.
 - Removed debug output from `DynamicElement` and `ScaleToFit`.
 
 ### Added
@@ -172,6 +174,13 @@ Most code needs no changes. Check these if they apply to you:
   `site.addVerticalList(name, Pinned(Medium.Video(() => myVideo)), Medium.Deck(() => myDeck))`. A pinned item takes the height it
   needs, up to 40% of the window. Use `Pinned(item, maxHeight = "25vh")` to change that.
 - `site.addMedium(name, medium)` adds a single item of any `Medium`.
+- `StaticRender.toHtml(blueprint)` and `StaticRender.toSvg(blueprint)` write a blueprint out as text, without needing a
+  DOM, e.g. to save a diagram as an image file. `toSvg` can include the `Styling`s used inside the diagram:
+  `StaticRender.toSvg(diagram, styles = Seq(myStyleSuite))`. See "Rendering to text" in the docs.
+- `StyleSuite.css` gives the text of a suite's stylesheet.
+- `Styling`s can be named, to make them easier to recognise in the browser's inspector:
+  `Styling("color: red;").named("warning").register()` has a class name such as `warning-뜩胩鿴颴鋈鼓蚔`.
+  Doctacular's and the templates' own `Styling`s are now named, e.g. `page-sidebar` and `challenge-theme`.
 
 ### Docs
 

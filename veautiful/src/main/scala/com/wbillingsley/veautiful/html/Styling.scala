@@ -1,6 +1,16 @@
 package com.wbillingsley.veautiful.html
 
-class Styling(val initialModifiers: Map[String, String] = Map.empty, val initialAtRules: Seq[(String, String)] = Seq.empty)(using ss:StyleSuite) {
+/**
+  * A set of CSS rules, with a generated class name
+  *
+  * @param name put at the start of the class name, so that people can recognise it in the browser's inspector. 
+  *             It doesn't need to be unique, as the class name still includes a random part.
+  */
+class Styling(
+  val initialModifiers: Map[String, String] = Map.empty, 
+  val initialAtRules: Seq[(String, String)] = Seq.empty,
+  val name: Option[String] = None
+)(using ss:StyleSuite) {
 
   def this(just:String)(using ss:StyleSuite) = this(Map("" -> just))
 
@@ -10,13 +20,19 @@ class Styling(val initialModifiers: Map[String, String] = Map.empty, val initial
   private var _atRules = initialAtRules
   def atRules = _atRules
    
-  val className = ss.randomName
+  val className:String = name.map(Styling.toIdentifier).filter(_.nonEmpty) match {
+    case Some(n) => s"$n-${ss.randomName}"
+    case None => ss.randomName
+  }
+
+  /** Builder notation for creating a Styling whose class name starts with a readable name */
+  def named(name:String) = Styling(modifiers, atRules, Some(name))
   
   /** Builder notation for creating a Styling with additional modifiers */
-  def modifiedBy(pairs:(String, String)*) = Styling(modifiers ++ pairs, atRules)
+  def modifiedBy(pairs:(String, String)*) = Styling(modifiers ++ pairs, atRules, name)
 
   /** Builder notation for creating a Styling with additional At-Rules */
-  def withAtRules(pairs:(String, String)*) = Styling(modifiers, atRules ++ pairs)
+  def withAtRules(pairs:(String, String)*) = Styling(modifiers, atRules ++ pairs, name)
   
   /** Merges two Map[String, String], appending where there are keys in common */
   private def merge(m1:Map[String, String], m2:Map[String, String]):Map[String, String] = {
@@ -43,6 +59,18 @@ class Styling(val initialModifiers: Map[String, String] = Map.empty, val initial
   def register() = ss.register(this)
 }
 
+object Styling {
+  /** Makes a name safe to start a CSS class name with, e.g. "TOC link" becomes "TOC-link" */
+  private def toIdentifier(name:String):String = {
+    def isLetter(c:Char) = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+    def isDigit(c:Char) = c >= '0' && c <= '9'
+
+    val safe = name.trim.map(c => if isLetter(c) || isDigit(c) || c == '_' || c == '-' then c else '-')
+    // Class names can't start with a digit, or a hyphen and a digit
+    if safe.headOption.exists(c => isDigit(c) || c == '-') then "_" + safe else safe
+  }
+}
+
 class StyleSuite() {
   
   import scala.collection.mutable
@@ -50,7 +78,8 @@ class StyleSuite() {
   
   private var installed = false
 
-  private val stylings:mutable.Map[String, Styling] = mutable.Map.empty
+  /** Kept in the order they were registered, so that the CSS is always generated in the same order */
+  private val stylings:mutable.LinkedHashMap[String, Styling] = mutable.LinkedHashMap.empty
   
   private val globalRules:mutable.Buffer[String] = mutable.Buffer.empty
   
@@ -94,17 +123,24 @@ class StyleSuite() {
     globalRules.append(s)
     update()
   
-  private def generateCss:String = {
+  private def generateCss(included:Seq[Styling]):String = {
     (for {
-      c <- stylings.keys
-      m <- stylings(c).modifiers.keys
+      s <- included
+      (m, rules) <- s.modifiers.toSeq
     } yield
       s"""
-         |.$c$m {
-         |  ${stylings(c).modifiers(m)}
+         |.${s.className}$m {
+         |  $rules
          |}
-         |""".stripMargin + generateAtRules(stylings(c))).mkString("\n")
+         |""".stripMargin + generateAtRules(s)).mkString("\n")
   }
+
+  /** The text of this suite's stylesheet, including its global rules. This doesn't need the suite to be installed. */
+  def css:String = globalRules.mkString("\n") + "\n" + generateCss(stylings.values.toSeq)
+
+  /** The CSS for just those stylings whose class names are given, in the order they were registered */
+  def cssFor(classNames:collection.Set[String]):String =
+    generateCss(stylings.values.filter(s => classNames.contains(s.className)).toSeq)
   
   private def generateAtRules(s:Styling):String = {
     (for {
@@ -126,7 +162,7 @@ class StyleSuite() {
 
   def render = <.style(^.attr("id") := name, ^.attr("type") := "text/css",
     globalRules.mkString("\n"), "\n", 
-    generateCss
+    generateCss(stylings.values.toSeq)
   ).build()
 
 
